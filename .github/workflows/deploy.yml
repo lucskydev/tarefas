@@ -1,0 +1,66 @@
+name: Publicar no GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: # permite rodar manualmente: aba Actions -> "Publicar no GitHub Pages" -> Run workflow
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Só um deploy por vez; um deploy novo substitui o que ainda está na fila.
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      # Valores PÚBLICOS por desenho (vão dentro do app): quem protege os dados é o login + RLS.
+      # Configure em: Settings -> Secrets and variables -> Actions -> aba "Variables".
+      VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || 'https://rbplmhxdqkhioprcrrcs.supabase.co' }}
+      VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+      VITE_POWERSYNC_URL: ${{ vars.VITE_POWERSYNC_URL }}
+      # Site de projeto: https://<usuario>.github.io/<repositorio>/  ->  base "/<repositorio>/"
+      # Repositório "<usuario>.github.io" é publicado na raiz.
+      VITE_BASE: ${{ endsWith(github.event.repository.name, '.github.io') && '/' || format('/{0}/', github.event.repository.name) }}
+    steps:
+      - name: Conferir variáveis do repositório
+        run: |
+          missing=0
+          for v in VITE_SUPABASE_PUBLISHABLE_KEY VITE_POWERSYNC_URL; do
+            if [ -z "${!v}" ]; then
+              echo "::error::Falta a variável de repositório $v (Settings -> Secrets and variables -> Actions -> Variables)."
+              missing=1
+            fi
+          done
+          exit $missing
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      # "npm run build" = checagem de tipos (tsc) + build do Vite: erro de tipo impede a publicação.
+      - run: npm run build
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

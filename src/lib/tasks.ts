@@ -1,0 +1,182 @@
+// Operações de escrita. Tudo grava no banco LOCAL; o PowerSync envia depois.
+import { db } from './powersync-db';
+import type { TskTask } from './schema';
+
+export type Priority = 'baixa' | 'normal' | 'alta';
+export type Recurrence = 'mensal' | 'semestral' | 'anual';
+
+const nowIso = () => new Date().toISOString();
+
+export async function createFolder(name: string) {
+  await db.execute(
+    `INSERT INTO tsk_folders (id, name, sort_order, created_at, updated_at) VALUES (?, ?, 0, ?, ?)`,
+    [crypto.randomUUID(), name.trim(), nowIso(), nowIso()]
+  );
+}
+
+// Exclusão lógica: a pasta e as tarefas dela ficam com deleted_at preenchido.
+export async function deleteFolder(id: string) {
+  const ts = nowIso();
+  await db.writeTransaction(async (tx) => {
+    await tx.execute(`UPDATE tsk_tasks SET deleted_at = ?, updated_at = ? WHERE folder_id = ? AND deleted_at IS NULL`, [ts, ts, id]);
+    await tx.execute(`UPDATE tsk_folders SET deleted_at = ?, updated_at = ? WHERE id = ?`, [ts, ts, id]);
+  });
+}
+
+export interface NewTask {
+  title: string;
+  description: string;
+  folderId: string | null;
+  priority: Priority;
+  dueAt: string | null; // ISO UTC
+  dueHasTime: boolean;
+  recurrence: Recurrence | null;
+  link: string;
+}
+
+export async function createTask(t: NewTask) {
+  const ts = nowIso();
+  const id = crypto.randomUUID();
+  await db.execute(
+    `INSERT INTO tsk_tasks
+       (id, folder_id, title, description, priority, due_at, due_has_time, due_tz,
+        recurrence, series_id, link, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
+      id,
+      t.folderId,
+      t.title.trim(),
+      t.description.trim() || null,
+      t.priority,
+      t.dueAt,
+      t.dueAt && t.dueHasTime ? 1 : 0,
+      t.dueAt ? Intl.DateTimeFormat().resolvedOptions().timeZone : null,
+      t.recurrence,
+      t.recurrence ? id : null, // a série começa na própria tarefa
+      t.link.trim() || null,
+      ts,
+      ts,
+    ]
+  );
+}
+
+export async function deleteTask(id: string) {
+  const ts = nowIso();
+  await db.execute(`UPDATE tsk_tasks SET deleted_at = ?, updated_at = ? WHERE id = ?`, [ts, ts, id]);
+}
+
+export async function setPriority(id: string, priority: Priority) {
+  await db.execute(`UPDATE tsk_tasks SET priority = ?, updated_at = ? WHERE id = ?`, [priority, nowIso(), id]);
+}
+
+export async function reopenTask(id: string) {
+  await db.execute(`UPDATE tsk_tasks SET completed_at = NULL, updated_at = ? WHERE id = ?`, [nowIso(), id]);
+}
+
+const MONTHS: Record<Recurrence, number> = { mensal: 1, semestral: 6, anual: 12 };
+
+// Soma meses preservando o dia quando possível (31 de jan + 1 mês = 28/29 de fev).
+export function addMonths(iso: string, months: number): string {
+  const d = new Date(iso);
+  const day = d.getDate();
+  d.setDate(1);
+  d.setMonth(d.getMonth() + months);
+  const last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+  d.setDate(Math.min(day, last));
+  return d.toISOString();
+}
+
+// Concluir: registra a conclusão e, se for recorrente, cria a próxima ocorrência.
+// A tarefa concluída permanece como linha (é o histórico usado nos relatórios).
+export async function completeTask(task: TskTask) {
+  const ts = nowIso();
+  await db.writeTransaction(async (tx) => {
+    await tx.execute(`UPDATE tsk_tasks SET completed_at = ?, updated_at = ? WHERE id = ?`, [ts, ts, task.id]);
+
+    const rec = task.recurrence as Recurrence | null;
+    if (rec) {
+      const base = task.due_at ?? ts;
+      const next = addMonths(base, MONTHS[rec]);
+      await tx.execute(
+        `INSERT INTO tsk_tasks
+           (id, folder_id, title, description, priority, due_at, due_has_time, due_tz,
+            recurrence, series_id, link, latitude, longitude, location_label, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          crypto.randomUUID(),
+          task.folder_id,
+          task.title,
+          task.description,
+          task.priority,
+          next,
+          task.due_has_time ?? 0,
+          task.due_tz,
+          rec,
+          task.series_id ?? task.id,
+          task.link,
+          task.latitude,
+          task.longitude,
+          task.location_label,
+          ts,
+          ts,
+        ]
+      );
+    }
+  });
+}
+
+// ---------- Edição ----------
+
+export interface TaskEdit {
+  title: string;
+  description: string;
+  folderId: string | null;
+  priority: Priority;
+  dueAt: string | null; // ISO UTC
+  dueHasTime: boolean;
+  recurrence: Recurrence | null;
+  link: string;
+  latitude: number | null;
+  longitude: number | null;
+  locationLabel: string;
+}
+
+export async function updateTask(task: TskTask, e: TaskEdit) {
+  // Ao tornar a tarefa recorrente, ela passa a ser a origem da própria série.
+  const seriesId = e.recurrence ? (task.series_id ?? task.id) : task.series_id;
+  await db.execute(
+    `UPDATE tsk_tasks
+        SET title = ?, description = ?, folder_id = ?, priority = ?, due_at = ?,
+            due_has_time = ?, due_tz = ?, recurrence = ?, series_id = ?, link = ?,
+            latitude = ?, longitude = ?, location_label = ?, updated_at = ?
+      WHERE id = ?`,
+    [
+      e.title.trim(),
+      e.description.trim() || null,
+      e.folderId,
+      e.priority,
+      e.dueAt,
+      e.dueAt && e.dueHasTime ? 1 : 0,
+      e.dueAt ? Intl.DateTimeFormat().resolvedOptions().timeZone : null,
+      e.recurrence,
+      seriesId,
+      e.link.trim() || null,
+      e.latitude,
+      e.longitude,
+      e.latitude !== null ? e.locationLabel.trim() || null : null,
+      nowIso(),
+      task.id,
+    ]
+  );
+}
+
+// ISO UTC -> partes locais para preencher <input type="date"> e <input type="time">.
+export function isoToLocalParts(iso: string | null): { date: string; time: string } {
+  if (!iso) return { date: '', time: '09:00' };
+  const d = new Date(iso);
+  const p = (n: number) => String(n).padStart(2, '0');
+  return {
+    date: `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`,
+    time: `${p(d.getHours())}:${p(d.getMinutes())}`,
+  };
+}

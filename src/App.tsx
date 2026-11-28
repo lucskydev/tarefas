@@ -1,0 +1,119 @@
+import { useEffect, useState } from 'react';
+import { connector, db, startSync } from './lib/powersync-db';
+import { clearStoredSession, readStoredUserId } from './lib/connector';
+import Login from './components/Login';
+import Folders, { type FolderSelection } from './components/Folders';
+import Tasks from './components/Tasks';
+import SyncStatus from './components/SyncStatus';
+import Report from './components/Report';
+import { clearLocalFiles, pendingFileIds, startUploader } from './lib/files';
+
+const SESSION_CHECK_TIMEOUT_MS = 3000;
+const SIGNOUT_TIMEOUT_MS = 4000;
+
+// Descobre quem está logado SEM depender da internet.
+// getSession() tenta renovar um token expirado pela rede e, offline, fica tentando de novo por muito
+// tempo (tela em branco). Então damos poucos segundos e, se a rede não responder, entramos com a
+// sessão guardada. Só vai para o login se o servidor RECUSAR a sessão (ex.: revogada) ou se não houver nenhuma.
+async function resolveUserId(): Promise<string | null> {
+  const stored = readStoredUserId();
+  try {
+    const result = await Promise.race([
+      connector.client.auth.getSession(),
+      new Promise<'timeout'>((resolve) => setTimeout(() => resolve('timeout'), SESSION_CHECK_TIMEOUT_MS)),
+    ]);
+    if (result === 'timeout') return stored;
+    if (result.data.session) return result.data.session.user.id;
+    return result.error?.name === 'AuthRetryableFetchError' ? stored : null;
+  } catch {
+    return stored;
+  }
+}
+
+export default function App() {
+  const [userId, setUserId] = useState<string | null>(null);
+  const [ready, setReady] = useState(false);
+  const [folder, setFolder] = useState<FolderSelection>('all');
+  const [view, setView] = useState<'tarefas' | 'relatorio'>('tarefas');
+
+  // A sessão do Supabase fica guardada no navegador, então abre offline também.
+  useEffect(() => {
+    let alive = true;
+    resolveUserId().then((id) => {
+      if (!alive) return;
+      setUserId(id);
+      setReady(true);
+    });
+    // INITIAL_SESSION é ignorado de propósito: offline ele chega "sem sessão" e jogaria você no login.
+    const { data: sub } = connector.client.auth.onAuthStateChange((event, s) => {
+      if (event === 'SIGNED_OUT') setUserId(null);
+      else if (event !== 'INITIAL_SESSION' && s) setUserId(s.user.id);
+    });
+    return () => {
+      alive = false;
+      sub.subscription.unsubscribe();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!userId) return;
+    startSync().catch((e) => console.error('Falha ao iniciar a sincronização', e));
+    return startUploader(); // envia anexos pendentes quando houver internet
+  }, [userId]);
+
+  async function logout() {
+    // Sair apaga os dados locais: avisa se ainda há alterações que não chegaram ao servidor.
+    const { count } = await db.getUploadQueueStats();
+    const files = (await pendingFileIds()).size;
+    if (count + files > 0) {
+      const what = [count > 0 && `${count} alteração(ões)`, files > 0 && `${files} anexo(s)`].filter(Boolean).join(' e ');
+      if (!confirm(`Ainda há ${what} não enviado(s) ao servidor. Serão PERDIDOS se você sair agora. Sair mesmo assim?`)) return;
+    }
+    await clearLocalFiles();
+    // Apaga os dados locais deste navegador; continuam seguros no Supabase.
+    await db.disconnectAndClear();
+    // Encerra a sessão só DESTE aparelho (o celular continua logado). Com internet, avisa o servidor
+    // (com limite de tempo). Offline, o supabase-js tentaria renovar o token expirado antes de sair
+    // e ficaria preso, então a sessão local é removida direto.
+    if (navigator.onLine) {
+      await Promise.race([
+        connector.client.auth.signOut({ scope: 'local' }).catch(() => {}),
+        new Promise((resolve) => setTimeout(resolve, SIGNOUT_TIMEOUT_MS)),
+      ]);
+    }
+    clearStoredSession();
+    // Recarregar descarta qualquer renovação de token em andamento, que poderia te logar de volta.
+    window.location.reload();
+  }
+
+  if (!ready) return null;
+  if (!userId) return <Login />;
+
+  return (
+    <div className="app">
+      <header className="no-print">
+        <h1>Tarefas</h1>
+        <nav className="views no-print">
+          <button className={view === 'tarefas' ? '' : 'ghost'} onClick={() => setView('tarefas')}>
+            Tarefas
+          </button>
+          <button className={view === 'relatorio' ? '' : 'ghost'} onClick={() => setView('relatorio')}>
+            Relatórios
+          </button>
+        </nav>
+        <SyncStatus />
+        <button className="ghost" onClick={logout}>
+          Sair
+        </button>
+      </header>
+      {view === 'tarefas' ? (
+        <div className="layout">
+          <Folders selected={folder} onSelect={setFolder} />
+          <Tasks folder={folder} />
+        </div>
+      ) : (
+        <Report />
+      )}
+    </div>
+  );
+}

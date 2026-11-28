@@ -92,7 +92,22 @@ async function currentUserId(): Promise<string> {
 }
 
 // ---------- Compressão de imagem ----------
-async function compressImage(file: Blob): Promise<Blob> {
+async function toDecodable(file: Blob): Promise<Blob> {
+  // HEIC/HEIF (fotos do iPhone e de alguns Androids): a maioria dos navegadores não exibe, então converte para JPEG.
+  if (/^image\/hei[cf]$/i.test(baseMime(file.type))) {
+    try {
+      const { default: heic2any } = await import('heic2any');
+      const out = await heic2any({ blob: file, toType: 'image/jpeg', quality: 0.85 });
+      return Array.isArray(out) ? out[0] : out;
+    } catch {
+      return file;
+    }
+  }
+  return file;
+}
+
+async function compressImage(input: Blob): Promise<Blob> {
+  const file = await toDecodable(input);
   try {
     const bmp = await createImageBitmap(file);
     const { width, height } = scaleDown(bmp.width, bmp.height, MAX_IMAGE_SIDE);
@@ -126,7 +141,7 @@ export async function addAttachment({ taskId, blob, mime, fileName, durationSeco
   let finalMime = baseMime(mime);
   if (kind === 'foto' && finalMime !== 'image/gif') {
     data = await compressImage(blob);
-    if (data !== blob) finalMime = 'image/jpeg';
+    if (data !== blob && data.type !== finalMime) finalMime = baseMime(data.type) || 'image/jpeg';
   }
   if (data.size > MAX_BYTES) {
     throw new Error(`Arquivo muito grande (${formatBytes(data.size)}). O limite é ${formatBytes(MAX_BYTES)}.`);

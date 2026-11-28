@@ -39,10 +39,19 @@ export default function SyncStatus() {
     cls = 'wait';
   }
 
+  const err = status.dataFlowStatus.downloadError ?? status.dataFlowStatus.uploadError;
+  const errText = err ? String((err as Error).message ?? err) : '';
+
   return (
     <div className={`sync ${cls}`} title={status.hasSynced ? 'Primeira sincronização concluída' : 'Aguardando a primeira sincronização'}>
       <span className="dot" /> {label}
       {pending > 0 && <span className="pending"> · {pending} pendente(s) de envio</span>}
+      {online && !status.connected && errText && (
+        <span className="error" style={{ fontSize: '.75rem', maxWidth: 260, overflowWrap: 'anywhere' }}>
+          {' '}
+          · erro: {errText}
+        </span>
+      )}
     </div>
   );
 }

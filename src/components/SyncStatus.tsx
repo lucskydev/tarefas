@@ -46,10 +46,10 @@ export default function SyncStatus() {
     <div className={`sync ${cls}`} title={status.hasSynced ? 'Primeira sincronização concluída' : 'Aguardando a primeira sincronização'}>
       <span className="dot" /> {label}
       {pending > 0 && <span className="pending"> · {pending} pendente(s) de envio</span>}
-      {online && !status.connected && errText && (
+      {online && errText && (
         <span className="error" style={{ fontSize: '.75rem', maxWidth: 260, overflowWrap: 'anywhere' }}>
           {' '}
-          · erro: {errText}
+          · erro{status.dataFlowStatus.uploadError ? ' de envio' : ''}: {errText}
         </span>
       )}
     </div>

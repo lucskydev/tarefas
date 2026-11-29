@@ -32,7 +32,8 @@ function fmtDue(iso: string | null, hasTime: number | null): { due: string; over
 }
 
 export function startWidgetSync(): () => void {
-  if (!bridge) return () => {};
+  const b = bridge;
+  if (!b) return () => {};
   let stopped = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let last = '';
@@ -56,7 +57,7 @@ export function startWidgetSync(): () => void {
       );
       if (json !== last && !stopped) {
         last = json;
-        await bridge.setTasks({ json });
+        await b.setTasks({ json });
       }
     } catch (e) {
       console.error('Widget: falha ao atualizar', e);

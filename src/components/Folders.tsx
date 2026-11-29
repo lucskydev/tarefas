@@ -10,7 +10,9 @@ export function folderInitials(name: string | null): string {
   return Array.from(letters).slice(0, 3).join('') || '?';
 }
 
-export type FolderSelection = 'all' | 'none' | string; // 'all' = todas, 'none' = sem pasta, senão o id
+// 'next' = Próximas Tarefas, 'all' = todas pendentes, 'none' = sem pasta, 'done' = concluídas, senão o id da pasta
+export type FolderSelection = 'next' | 'all' | 'none' | 'done' | string;
+export const isFolderId = (s: FolderSelection) => !['next', 'all', 'none', 'done'].includes(s);
 
 interface Props {
   selected: FolderSelection;
@@ -47,18 +49,24 @@ export default function Folders({ selected, onSelect, collapsed = false }: Props
   async function remove(id: string, folderName: string) {
     if (!confirm(`Apagar a pasta "${folderName}" e as tarefas dela?`)) return;
     await deleteFolder(id);
-    if (selected === id) onSelect('all');
+    if (selected === id) onSelect('next');
   }
 
   if (collapsed) {
     // Modo compacto: só ícones. Pastas usam a primeira letra do nome.
     return (
       <nav className="folders mini" aria-label="Pastas">
+        <button className={selected === 'next' ? 'active' : ''} onClick={() => onSelect('next')} title="Próximas Tarefas">
+          📅
+        </button>
         <button className={selected === 'all' ? 'active' : ''} onClick={() => onSelect('all')} title="Todas as tarefas">
           📋
         </button>
         <button className={selected === 'none' ? 'active' : ''} onClick={() => onSelect('none')} title="Sem pasta">
           ○
+        </button>
+        <button className={selected === 'done' ? 'active' : ''} onClick={() => onSelect('done')} title="Concluídas">
+          ✔
         </button>
         <hr />
         {folders.map((f) => (
@@ -77,11 +85,17 @@ export default function Folders({ selected, onSelect, collapsed = false }: Props
 
   return (
     <nav className="folders">
+      <button className={selected === 'next' ? 'active' : ''} onClick={() => onSelect('next')}>
+        Próximas Tarefas
+      </button>
       <button className={selected === 'all' ? 'active' : ''} onClick={() => onSelect('all')}>
         Todas as tarefas
       </button>
       <button className={selected === 'none' ? 'active' : ''} onClick={() => onSelect('none')}>
         Sem pasta
+      </button>
+      <button className={selected === 'done' ? 'active' : ''} onClick={() => onSelect('done')}>
+        Concluídas
       </button>
       <hr />
       {folders.map((f) =>

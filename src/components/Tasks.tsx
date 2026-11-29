@@ -1,7 +1,6 @@
-import { useState } from 'react';
 import { useQuery } from '@powersync/react';
 import type { TskTask } from '../lib/schema';
-import type { FolderSelection } from './Folders';
+import { isFolderId, type FolderSelection } from './Folders';
 import {
   completeTask,
   deleteTask,
@@ -34,33 +33,44 @@ interface Props {
 }
 
 export default function Tasks({ folder, selectedId, onOpen, onDeleted }: Props) {
-  const [showDone, setShowDone] = useState(false);
-
   const where: string[] = ['t.deleted_at IS NULL'];
   const params: unknown[] = [];
-  if (folder === 'none') where.push('t.folder_id IS NULL');
-  else if (folder !== 'all') {
-    where.push('t.folder_id = ?');
-    params.push(folder);
+  let order = `(t.completed_at IS NOT NULL),
+               CASE t.priority WHEN 'alta' THEN 0 WHEN 'normal' THEN 1 ELSE 2 END,
+               (t.due_at IS NULL), t.due_at, t.created_at`;
+
+  if (folder === 'done') {
+    where.push('t.completed_at IS NOT NULL');
+    order = 't.completed_at DESC';
+  } else {
+    where.push('t.completed_at IS NULL');
+    if (folder === 'none') where.push('t.folder_id IS NULL');
+    else if (isFolderId(folder)) {
+      where.push('t.folder_id = ?');
+      params.push(folder);
+    } else if (folder === 'next') {
+      // Vencidas, de hoje e de amanhã (por data); depois as sem data.
+      const end = new Date();
+      end.setHours(0, 0, 0, 0);
+      end.setDate(end.getDate() + 2); // início de depois de amanhã (hora local)
+      where.push('(t.due_at IS NULL OR t.due_at < ?)');
+      params.push(end.toISOString());
+      order = `(t.due_at IS NULL), t.due_at,
+               CASE t.priority WHEN 'alta' THEN 0 WHEN 'normal' THEN 1 ELSE 2 END, t.created_at`;
+    }
   }
-  if (!showDone) where.push('t.completed_at IS NULL');
 
   const { data: tasks } = useQuery<Row>(
     `SELECT t.*,
             (SELECT count(*) FROM tsk_attachments a WHERE a.task_id = t.id AND a.deleted_at IS NULL) AS att_count
        FROM tsk_tasks t
       WHERE ${where.join(' AND ')}
-      ORDER BY (t.completed_at IS NOT NULL),
-               CASE t.priority WHEN 'alta' THEN 0 WHEN 'normal' THEN 1 ELSE 2 END,
-               (t.due_at IS NULL), t.due_at, t.created_at`,
+      ORDER BY ${order}`,
     params
   );
 
   return (
     <section className="tasks">
-      <label className="toggle">
-        <input type="checkbox" checked={showDone} onChange={(e) => setShowDone(e.target.checked)} /> Mostrar concluídas
-      </label>
       {tasks.length === 0 && <p className="empty">Nenhuma tarefa aqui.</p>}
       <ul>
         {tasks.map((t) => (

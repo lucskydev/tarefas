@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useQuery } from '@powersync/react';
 import type { TskFolder, TskTask } from '../lib/schema';
 import { createTask, isoToLocalParts, updateTask, type Priority, type Recurrence } from '../lib/tasks';
@@ -17,10 +17,11 @@ interface Props {
   draft: NewDraft | null;
   onClose: () => void;
   onCreated: (id: string) => void;
+  onDirtyChange: (dirty: boolean) => void;
 }
 
 // Área à direita (tela cheia em telas pequenas): visualiza e edita uma tarefa.
-export default function TaskPanel({ taskId, draft, onClose, onCreated }: Props) {
+export default function TaskPanel({ taskId, draft, onClose, onCreated, onDirtyChange }: Props) {
   const { data } = useQuery<Row>(`SELECT * FROM tsk_tasks WHERE id = ? AND deleted_at IS NULL`, [taskId ?? '']);
   const task = taskId ? data[0] : undefined;
 
@@ -38,7 +39,7 @@ export default function TaskPanel({ taskId, draft, onClose, onCreated }: Props) 
 
   // O formulário só recomeça ao trocar de tarefa: atualizações vindas da sincronização
   // não apagam o que está sendo digitado.
-  return <PanelForm key={taskId ?? 'new'} task={task ?? null} draft={draft} onClose={onClose} onCreated={onCreated} />;
+  return <PanelForm key={taskId ?? 'new'} task={task ?? null} draft={draft} onClose={onClose} onCreated={onCreated} onDirtyChange={onDirtyChange} />;
 }
 
 interface FormProps {
@@ -46,9 +47,10 @@ interface FormProps {
   draft: NewDraft | null;
   onClose: () => void;
   onCreated: (id: string) => void;
+  onDirtyChange: (dirty: boolean) => void;
 }
 
-function PanelForm({ task, draft, onClose, onCreated }: FormProps) {
+function PanelForm({ task, draft, onClose, onCreated, onDirtyChange }: FormProps) {
   const { data: folders } = useQuery<TskFolder & { id: string }>(
     `SELECT * FROM tsk_folders WHERE deleted_at IS NULL ORDER BY sort_order, lower(name)`
   );
@@ -71,6 +73,20 @@ function PanelForm({ task, draft, onClose, onCreated }: FormProps) {
   const [locLabel, setLocLabel] = useState(task?.location_label ?? '');
   const [locMsg, setLocMsg] = useState<string | null>(null);
 
+  // Há alterações não salvas? Compara o conteúdo atual com o último estado salvo.
+  const snapshot = JSON.stringify([title, description, folderId, priority, hasDue, hasTime, dueDate, dueTime, recurrence, link, coords, locLabel]);
+  const [baseline, setBaseline] = useState(snapshot);
+  const dirty = snapshot !== baseline;
+  useEffect(() => {
+    onDirtyChange(dirty);
+  }, [dirty, onDirtyChange]);
+  useEffect(() => () => onDirtyChange(false), [onDirtyChange]);
+
+  function cancel() {
+    if (dirty && !confirm('Há alterações não salvas. Descartar?')) return;
+    onClose();
+  }
+
   async function save(e: FormEvent) {
     e.preventDefault();
     if (!title.trim()) return;
@@ -90,8 +106,10 @@ function PanelForm({ task, draft, onClose, onCreated }: FormProps) {
     };
     if (task) {
       await updateTask(task, values);
+      setBaseline(snapshot);
     } else {
       const id = await createTask(values);
+      setBaseline(snapshot);
       onCreated(id);
     }
   }
@@ -133,7 +151,7 @@ function PanelForm({ task, draft, onClose, onCreated }: FormProps) {
             <button type="submit" className="small">
               Salvar
             </button>
-            <button type="button" className="ghost small" onClick={onClose}>
+            <button type="button" className="ghost small" onClick={cancel}>
               Cancelar
             </button>
           </div>

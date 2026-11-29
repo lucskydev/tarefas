@@ -1,8 +1,8 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { connector, db, startSync } from './lib/powersync-db';
 import { clearStoredSession, readStoredUserId } from './lib/connector';
 import Login from './components/Login';
-import Folders, { type FolderSelection } from './components/Folders';
+import Folders, { isFolderId, type FolderSelection } from './components/Folders';
 import Tasks from './components/Tasks';
 import TaskPanel, { type NewDraft } from './components/TaskPanel';
 import SyncStatus from './components/SyncStatus';
@@ -35,7 +35,7 @@ async function resolveUserId(): Promise<string | null> {
 export default function App() {
   const [userId, setUserId] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
-  const [folder, setFolder] = useState<FolderSelection>('all');
+  const [folder, setFolder] = useState<FolderSelection>('next');
   const [theme, setTheme] = useState<Theme>(getTheme);
   const [collapsed, setCollapsed] = useState<boolean>(() => {
     try {
@@ -47,7 +47,13 @@ export default function App() {
   });
   const [panel, setPanel] = useState<{ taskId: string | null; draft: NewDraft | null } | null>(null);
   const [newTitle, setNewTitle] = useState('');
-  const [view, setView] = useState<'tarefas' | 'relatorio'>('tarefas');
+  const [showReport, setShowReport] = useState(false);
+  const dirtyRef = useRef(false);
+  const setDirty = useCallback((d: boolean) => {
+    dirtyRef.current = d;
+  }, []);
+  // Antes de trocar/fechar o painel, confirma se há alterações não salvas.
+  const canLeavePanel = () => !dirtyRef.current || confirm('Há alterações não salvas na tarefa aberta. Descartar?');
 
   // A sessão do Supabase fica guardada no navegador, então abre offline também.
   useEffect(() => {
@@ -78,10 +84,10 @@ export default function App() {
   function startNewTask(e: FormEvent) {
     e.preventDefault();
     if (!newTitle.trim()) return;
-    setView('tarefas');
+    if (!canLeavePanel()) return;
     setPanel({
       taskId: null,
-      draft: { title: newTitle.trim(), folderId: folder === 'all' || folder === 'none' ? null : folder },
+      draft: { title: newTitle.trim(), folderId: isFolderId(folder) ? folder : null },
     });
     setNewTitle('');
   }
@@ -135,30 +141,23 @@ export default function App() {
   return (
     <div className="app">
       <header className="no-print">
-        {view === 'tarefas' && (
-          <button
-            className="ghost icon-btn"
-            onClick={toggleSidebar}
-            aria-label={collapsed ? 'Mostrar pastas' : 'Recolher pastas'}
-            title={collapsed ? 'Mostrar pastas' : 'Recolher pastas'}
-          >
-            {collapsed ? '☰' : '«'}
-          </button>
-        )}
+        <button
+          className="ghost icon-btn"
+          onClick={toggleSidebar}
+          aria-label={collapsed ? 'Mostrar pastas' : 'Recolher pastas'}
+          title={collapsed ? 'Mostrar pastas' : 'Recolher pastas'}
+        >
+          {collapsed ? '☰' : '«'}
+        </button>
         <h1>Tarefas</h1>
-        <nav className="views no-print">
-          <button className={view === 'tarefas' ? '' : 'ghost'} onClick={() => setView('tarefas')}>
-            Tarefas
-          </button>
-          <button className={view === 'relatorio' ? '' : 'ghost'} onClick={() => setView('relatorio')}>
-            Relatórios
-          </button>
-        </nav>
         <form className="new-task-bar no-print" onSubmit={startNewTask}>
           <input placeholder="Nova tarefa…" value={newTitle} onChange={(e) => setNewTitle(e.target.value)} aria-label="Título da nova tarefa" />
           <button>Adicionar</button>
         </form>
         <SyncStatus />
+        <button className="ghost icon-btn" onClick={() => setShowReport(true)} aria-label="Relatórios" title="Relatórios de tarefas concluídas">
+          📊
+        </button>
         <button className="ghost icon-btn" onClick={cycleTheme} aria-label="Alternar tema claro/escuro" title="Alternar tema claro/escuro">
           {document.documentElement.getAttribute('data-theme') === 'dark' ||
           (theme === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches)
@@ -169,26 +168,38 @@ export default function App() {
           Sair
         </button>
       </header>
-      {view === 'tarefas' ? (
-        <div className={`layout${collapsed ? ' collapsed' : ''}${panel ? ' with-panel' : ''}`}>
-          <Folders selected={folder} onSelect={setFolder} collapsed={collapsed} />
-          <Tasks
-            folder={folder}
-            selectedId={panel?.taskId ?? null}
-            onOpen={(id) => setPanel({ taskId: id, draft: null })}
-            onDeleted={(id) => setPanel((p) => (p?.taskId === id ? null : p))}
+      <div className={`layout${collapsed ? ' collapsed' : ''}${panel ? ' with-panel' : ''}`}>
+        <Folders selected={folder} onSelect={setFolder} collapsed={collapsed} />
+        <Tasks
+          folder={folder}
+          selectedId={panel?.taskId ?? null}
+          onOpen={(id) => {
+            if (id === panel?.taskId || canLeavePanel()) setPanel({ taskId: id, draft: null });
+          }}
+          onDeleted={(id) => setPanel((p) => (p?.taskId === id ? null : p))}
+        />
+        {panel && (
+          <TaskPanel
+            taskId={panel.taskId}
+            draft={panel.draft}
+            onClose={() => setPanel(null)}
+            onCreated={(id) => setPanel({ taskId: id, draft: null })}
+            onDirtyChange={setDirty}
           />
-          {panel && (
-            <TaskPanel
-              taskId={panel.taskId}
-              draft={panel.draft}
-              onClose={() => setPanel(null)}
-              onCreated={(id) => setPanel({ taskId: id, draft: null })}
-            />
-          )}
+        )}
+      </div>
+      {showReport && (
+        <div className="overlay" onClick={() => setShowReport(false)}>
+          <div className="card modal report-modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Relatórios">
+            <div className="inline no-print report-head">
+              <strong>Relatórios</strong>
+              <button className="ghost small" onClick={() => setShowReport(false)}>
+                Fechar
+              </button>
+            </div>
+            <Report />
+          </div>
         </div>
-      ) : (
-        <Report />
       )}
     </div>
   );

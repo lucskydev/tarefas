@@ -8,9 +8,10 @@ export type FolderSelection = 'all' | 'none' | string; // 'all' = todas, 'none' 
 interface Props {
   selected: FolderSelection;
   onSelect: (s: FolderSelection) => void;
+  collapsed?: boolean;
 }
 
-export default function Folders({ selected, onSelect }: Props) {
+export default function Folders({ selected, onSelect, collapsed = false }: Props) {
   const { data: folders } = useQuery<TskFolder & { id: string; pending: number }>(
     `SELECT f.*,
             (SELECT count(*) FROM tsk_tasks t
@@ -32,6 +33,31 @@ export default function Folders({ selected, onSelect }: Props) {
     if (!confirm(`Apagar a pasta "${folderName}" e as tarefas dela?`)) return;
     await deleteFolder(id);
     if (selected === id) onSelect('all');
+  }
+
+  if (collapsed) {
+    // Modo compacto: só ícones. Pastas usam a primeira letra do nome.
+    return (
+      <nav className="folders mini" aria-label="Pastas">
+        <button className={selected === 'all' ? 'active' : ''} onClick={() => onSelect('all')} title="Todas as tarefas">
+          📋
+        </button>
+        <button className={selected === 'none' ? 'active' : ''} onClick={() => onSelect('none')} title="Sem pasta">
+          ○
+        </button>
+        <hr />
+        {folders.map((f) => (
+          <button
+            key={f.id}
+            className={selected === f.id ? 'active' : ''}
+            onClick={() => onSelect(f.id)}
+            title={`${f.name ?? ''}${f.pending > 0 ? ` (${f.pending})` : ''}`}
+          >
+            {(f.name ?? '?').trim().charAt(0).toUpperCase() || '?'}
+          </button>
+        ))}
+      </nav>
+    );
   }
 
   return (

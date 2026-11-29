@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { connector, db, startSync } from './lib/powersync-db';
 import { clearStoredSession, readStoredUserId } from './lib/connector';
 import Login from './components/Login';
 import Folders, { type FolderSelection } from './components/Folders';
 import Tasks from './components/Tasks';
+import TaskPanel, { type NewDraft, type PanelMode } from './components/TaskPanel';
 import SyncStatus from './components/SyncStatus';
 import Report from './components/Report';
 import { applyTheme, getTheme, type Theme } from './lib/theme';
@@ -44,6 +45,8 @@ export default function App() {
       return false;
     }
   });
+  const [panel, setPanel] = useState<{ taskId: string | null; draft: NewDraft | null; mode: PanelMode } | null>(null);
+  const [newTitle, setNewTitle] = useState('');
   const [view, setView] = useState<'tarefas' | 'relatorio'>('tarefas');
 
   // A sessão do Supabase fica guardada no navegador, então abre offline também.
@@ -70,6 +73,19 @@ export default function App() {
     startSync().catch((e) => console.error('Falha ao iniciar a sincronização', e));
     return startUploader(); // envia anexos pendentes quando houver internet
   }, [userId]);
+
+  // A tarefa nova só é gravada ao clicar em Salvar no painel.
+  function startNewTask(e: FormEvent) {
+    e.preventDefault();
+    if (!newTitle.trim()) return;
+    setView('tarefas');
+    setPanel({
+      taskId: null,
+      draft: { title: newTitle.trim(), folderId: folder === 'all' || folder === 'none' ? null : folder },
+      mode: 'edit',
+    });
+    setNewTitle('');
+  }
 
   function toggleSidebar() {
     const next = !collapsed;
@@ -139,6 +155,10 @@ export default function App() {
             Relatórios
           </button>
         </nav>
+        <form className="new-task-bar no-print" onSubmit={startNewTask}>
+          <input placeholder="Nova tarefa…" value={newTitle} onChange={(e) => setNewTitle(e.target.value)} aria-label="Título da nova tarefa" />
+          <button>Adicionar</button>
+        </form>
         <SyncStatus />
         <button className="ghost icon-btn" onClick={cycleTheme} aria-label="Alternar tema claro/escuro" title="Alternar tema claro/escuro">
           {document.documentElement.getAttribute('data-theme') === 'dark' ||
@@ -151,9 +171,24 @@ export default function App() {
         </button>
       </header>
       {view === 'tarefas' ? (
-        <div className={`layout${collapsed ? ' collapsed' : ''}`}>
-          <Folders selected={folder} onSelect={setFolder} />
-          <Tasks folder={folder} />
+        <div className={`layout${collapsed ? ' collapsed' : ''}${panel ? ' with-panel' : ''}`}>
+          <Folders selected={folder} onSelect={setFolder} collapsed={collapsed} />
+          <Tasks
+            folder={folder}
+            selectedId={panel?.taskId ?? null}
+            onOpen={(id, mode) => setPanel({ taskId: id, draft: null, mode })}
+            onDeleted={(id) => setPanel((p) => (p?.taskId === id ? null : p))}
+          />
+          {panel && (
+            <TaskPanel
+              taskId={panel.taskId}
+              draft={panel.draft}
+              mode={panel.mode}
+              onMode={(mode) => setPanel((p) => (p ? { ...p, mode } : p))}
+              onClose={() => setPanel(null)}
+              onCreated={(id) => setPanel({ taskId: id, draft: null, mode: 'view' })}
+            />
+          )}
         </div>
       ) : (
         <Report />

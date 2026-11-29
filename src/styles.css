@@ -51,11 +51,32 @@ label { display: grid; gap: 4px; font-size: .85rem; color: var(--muted); }
 
 header { display: flex; gap: 12px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--line); background: var(--card); }
 header .sync { margin-left: auto; }
-.layout { display: grid; grid-template-columns: 240px 1fr; gap: 16px; padding: 16px; max-width: 1000px; margin: 0 auto; }
-@media (max-width: 700px) { .layout { grid-template-columns: 1fr; } }
-.layout.collapsed { grid-template-columns: 1fr; }
-.layout.collapsed .folders { display: none; }
+.layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 16px; padding: 16px; max-width: 1000px; margin: 0 auto; align-items: start; }
+.layout.collapsed { grid-template-columns: 56px minmax(0, 1fr); }
+.layout.with-panel { max-width: none; grid-template-columns: 240px minmax(0, 1fr) minmax(360px, 45%); }
+.layout.with-panel.collapsed { grid-template-columns: 56px minmax(0, 1fr) minmax(360px, 45%); }
+@media (max-width: 700px) {
+  .layout, .layout.with-panel { grid-template-columns: 1fr; }
+  .layout.collapsed, .layout.with-panel.collapsed { grid-template-columns: 48px minmax(0, 1fr); }
+}
 button.icon-btn { padding: 6px 10px; }
+header { flex-wrap: wrap; }
+.new-task-bar { display: flex; gap: 6px; flex: 1; min-width: 160px; max-width: 420px; }
+.new-task-bar input { flex: 1; min-width: 0; }
+.folders.mini { justify-items: center; }
+.folders.mini > button { width: 40px; height: 40px; padding: 0; text-align: center; font-weight: 600; }
+.folders.mini hr { margin: 2px 0; }
+.task button.title { background: none; color: var(--text); padding: 0; text-align: left; font-weight: 600; border-radius: 4px; }
+.task button.title:hover { color: var(--accent); text-decoration: underline; }
+.task.selected { box-shadow: 0 0 0 2px var(--accent); }
+.panel { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow: auto; padding: 0 14px 14px; }
+.panel form { display: grid; gap: 12px; }
+.panel-head { position: sticky; top: 0; z-index: 2; background: var(--card); display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+fieldset.fields { border: 0; padding: 0; min-width: 0; gap: 12px; }
+input:disabled, select:disabled, textarea:disabled { color: var(--text); opacity: .85; }
+@media (max-width: 700px) {
+  .panel { position: fixed; inset: 0; z-index: 15; max-height: none; border-radius: 0; border: 0; }
+}
 
 .sync { font-size: .85rem; display: flex; align-items: center; gap: 6px; color: var(--muted); }
 .sync .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--bad); }

@@ -32,16 +32,19 @@ export interface NewTask {
   dueHasTime: boolean;
   recurrence: Recurrence | null;
   link: string;
+  latitude?: number | null;
+  longitude?: number | null;
+  locationLabel?: string;
 }
 
-export async function createTask(t: NewTask) {
+export async function createTask(t: NewTask): Promise<string> {
   const ts = nowIso();
   const id = crypto.randomUUID();
   await db.execute(
     `INSERT INTO tsk_tasks
        (id, folder_id, title, description, priority, due_at, due_has_time, due_tz,
-        recurrence, series_id, link, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        recurrence, series_id, link, latitude, longitude, location_label, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       id,
       t.folderId,
@@ -54,10 +57,14 @@ export async function createTask(t: NewTask) {
       t.recurrence,
       t.recurrence ? id : null, // a série começa na própria tarefa
       t.link.trim() || null,
+      t.latitude ?? null,
+      t.longitude ?? null,
+      t.latitude != null ? t.locationLabel?.trim() || null : null,
       ts,
       ts,
     ]
   );
+  return id;
 }
 
 export async function deleteTask(id: string) {

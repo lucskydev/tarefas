@@ -155,3 +155,5 @@ button.rec { background: var(--bad); }
 .report-head { justify-content: space-between; }
 
 .folders { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; }
+.due { display: grid; gap: 6px; }
+button.ghost.on { border-color: var(--accent); color: var(--accent); }

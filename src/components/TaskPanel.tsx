@@ -7,6 +7,14 @@ import Attachments from './Attachments';
 
 type Row = TskTask & { id: string };
 
+// Data local (AAAA-MM-DD) de hoje + n dias, no formato do <input type="date">.
+function dayStr(offset: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() + offset);
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
 export interface NewDraft {
   title: string;
   folderId: string | null;
@@ -60,7 +68,6 @@ function PanelForm({ task, draft, onClose, onCreated, onDirtyChange }: FormProps
   const [description, setDescription] = useState(task?.description ?? '');
   const [folderId, setFolderId] = useState<string>(task ? task.folder_id ?? '' : draft?.folderId ?? '');
   const [priority, setPriority] = useState<Priority>((task?.priority as Priority) ?? 'normal');
-  const [hasDue, setHasDue] = useState(!!task?.due_at);
   const [hasTime, setHasTime] = useState(!!task?.due_has_time);
   const [dueDate, setDueDate] = useState(parts.date);
   const [dueTime, setDueTime] = useState(parts.time);
@@ -74,7 +81,7 @@ function PanelForm({ task, draft, onClose, onCreated, onDirtyChange }: FormProps
   const [locMsg, setLocMsg] = useState<string | null>(null);
 
   // Há alterações não salvas? Compara o conteúdo atual com o último estado salvo.
-  const snapshot = JSON.stringify([title, description, folderId, priority, hasDue, hasTime, dueDate, dueTime, recurrence, link, coords, locLabel]);
+  const snapshot = JSON.stringify([title, description, folderId, priority, hasTime, dueDate, dueTime, recurrence, link, coords, locLabel]);
   const [baseline, setBaseline] = useState(snapshot);
   const dirty = snapshot !== baseline;
   useEffect(() => {
@@ -90,14 +97,14 @@ function PanelForm({ task, draft, onClose, onCreated, onDirtyChange }: FormProps
   async function save(e: FormEvent) {
     e.preventDefault();
     if (!title.trim()) return;
-    const dueAt = hasDue && dueDate ? new Date(`${dueDate}T${hasTime ? dueTime : '00:00'}`).toISOString() : null;
+    const dueAt = dueDate ? new Date(`${dueDate}T${hasTime ? dueTime : '00:00'}`).toISOString() : null;
     const values = {
       title,
       description,
       folderId: folderId || null,
       priority,
       dueAt,
-      dueHasTime: hasDue && hasTime,
+      dueHasTime: !!dueDate && hasTime,
       recurrence: recurrence || null,
       link,
       latitude: coords?.lat ?? null,
@@ -196,18 +203,36 @@ function PanelForm({ task, draft, onClose, onCreated, onDirtyChange }: FormProps
               </select>
             </label>
           </div>
-          <label className="toggle">
-            <input type="checkbox" checked={hasDue} onChange={(e) => setHasDue(e.target.checked)} /> Definir prazo
-          </label>
-          {hasDue && (
+          <div className="due">
+            <span className="hint">Prazo</span>
             <div className="inline">
-              <input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} required />
-              <label className="toggle">
-                <input type="checkbox" checked={hasTime} onChange={(e) => setHasTime(e.target.checked)} /> Com hora
-              </label>
-              {hasTime && <input type="time" value={dueTime} onChange={(e) => setDueTime(e.target.value)} />}
+              <button type="button" className={`ghost small ${dueDate === dayStr(0) ? 'on' : ''}`} onClick={() => setDueDate(dayStr(0))}>
+                Hoje
+              </button>
+              <button type="button" className={`ghost small ${dueDate === dayStr(1) ? 'on' : ''}`} onClick={() => setDueDate(dayStr(1))}>
+                Amanhã
+              </button>
+              <button
+                type="button"
+                className={`ghost small ${!dueDate ? 'on' : ''}`}
+                onClick={() => {
+                  setDueDate('');
+                  setHasTime(false);
+                }}
+              >
+                Sem prazo
+              </button>
             </div>
-          )}
+            <div className="inline">
+              <input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+              {dueDate && (
+                <label className="toggle">
+                  <input type="checkbox" checked={hasTime} onChange={(e) => setHasTime(e.target.checked)} /> Com hora
+                </label>
+              )}
+              {dueDate && hasTime && <input type="time" value={dueTime} onChange={(e) => setDueTime(e.target.value)} />}
+            </div>
+          </div>
           <label>
             Link
             <input type="url" placeholder="https://…" value={link} onChange={(e) => setLink(e.target.value)} />

@@ -85,7 +85,7 @@ export default function Tasks({ folder, selectedId, onOpen, onDeleted }: Props) 
               <button type="button" className="title" onClick={() => onOpen(t.id)}>
                 {t.title}
               </button>
-              {t.description && <div className="desc">{t.description}</div>}
+              {t.description?.split(/\r?\n/)[0].trim() && <div className="desc">{t.description.split(/\r?\n/)[0]}</div>}
               <div className="meta">
                 {fmtDue(t) && <span className={isOverdue(t) ? 'overdue' : ''}>⏰ {fmtDue(t)}</span>}
                 {t.recurrence && <span>🔁 {t.recurrence}</span>}

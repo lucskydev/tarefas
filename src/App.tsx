@@ -87,7 +87,7 @@ export default function App() {
     if (!canLeavePanel()) return;
     setPanel({
       taskId: null,
-      draft: { title: newTitle.trim(), folderId: isFolderId(folder) ? folder : null },
+      draft: { title: newTitle.trim(), isNote: folder === 'notes', folderId: isFolderId(folder) ? folder : null },
     });
     setNewTitle('');
   }

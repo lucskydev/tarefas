@@ -40,6 +40,7 @@ export interface NewTask {
   latitude?: number | null;
   longitude?: number | null;
   locationLabel?: string;
+  isNote?: boolean;
 }
 
 export async function createTask(t: NewTask): Promise<string> {
@@ -48,8 +49,8 @@ export async function createTask(t: NewTask): Promise<string> {
   await db.execute(
     `INSERT INTO tsk_tasks
        (id, folder_id, title, description, priority, due_at, due_has_time, due_tz,
-        recurrence, series_id, link, latitude, longitude, location_label, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        recurrence, series_id, link, latitude, longitude, location_label, is_note, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       id,
       t.folderId,
@@ -65,6 +66,7 @@ export async function createTask(t: NewTask): Promise<string> {
       t.latitude ?? null,
       t.longitude ?? null,
       t.latitude != null ? t.locationLabel?.trim() || null : null,
+      t.isNote ? 1 : 0,
       ts,
       ts,
     ]
@@ -151,6 +153,7 @@ export interface TaskEdit {
   latitude: number | null;
   longitude: number | null;
   locationLabel: string;
+  isNote: boolean;
 }
 
 export async function updateTask(task: TskTask, e: TaskEdit) {
@@ -160,7 +163,7 @@ export async function updateTask(task: TskTask, e: TaskEdit) {
     `UPDATE tsk_tasks
         SET title = ?, description = ?, folder_id = ?, priority = ?, due_at = ?,
             due_has_time = ?, due_tz = ?, recurrence = ?, series_id = ?, link = ?,
-            latitude = ?, longitude = ?, location_label = ?, updated_at = ?
+            latitude = ?, longitude = ?, location_label = ?, is_note = ?, updated_at = ?
       WHERE id = ?`,
     [
       e.title.trim(),
@@ -176,6 +179,7 @@ export async function updateTask(task: TskTask, e: TaskEdit) {
       e.latitude,
       e.longitude,
       e.latitude !== null ? e.locationLabel.trim() || null : null,
+      e.isNote ? 1 : 0,
       nowIso(),
       task.id,
     ]

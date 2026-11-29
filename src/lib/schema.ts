@@ -33,6 +33,7 @@ const tsk_tasks = new Table(
     priority: column.text, // 'baixa' | 'normal' | 'alta'
     due_at: column.text,
     due_has_time: column.integer, // 0 ou 1
+    is_note: column.integer, // 0 = tarefa, 1 = nota
     due_tz: column.text,
     completed_at: column.text,
     recurrence: column.text, // null | 'mensal' | 'semestral' | 'anual'

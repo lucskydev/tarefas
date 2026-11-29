@@ -11,8 +11,8 @@ export function folderInitials(name: string | null): string {
 }
 
 // 'next' = Próximas Tarefas, 'all' = todas pendentes, 'none' = sem pasta, 'done' = concluídas, senão o id da pasta
-export type FolderSelection = 'next' | 'all' | 'none' | 'done' | string;
-export const isFolderId = (s: FolderSelection) => !['next', 'all', 'none', 'done'].includes(s);
+export type FolderSelection = 'next' | 'all' | 'none' | 'done' | 'notes' | string;
+export const isFolderId = (s: FolderSelection) => !['next', 'all', 'none', 'done', 'notes'].includes(s);
 
 interface Props {
   selected: FolderSelection;
@@ -24,7 +24,7 @@ export default function Folders({ selected, onSelect, collapsed = false }: Props
   const { data: folders } = useQuery<TskFolder & { id: string; pending: number }>(
     `SELECT f.*,
             (SELECT count(*) FROM tsk_tasks t
-              WHERE t.folder_id = f.id AND t.deleted_at IS NULL AND t.completed_at IS NULL) AS pending
+              WHERE t.folder_id = f.id AND t.deleted_at IS NULL AND t.completed_at IS NULL AND coalesce(t.is_note, 0) = 0) AS pending
        FROM tsk_folders f
       WHERE f.deleted_at IS NULL
       ORDER BY f.sort_order, lower(f.name)`
@@ -68,6 +68,9 @@ export default function Folders({ selected, onSelect, collapsed = false }: Props
         <button className={selected === 'done' ? 'active' : ''} onClick={() => onSelect('done')} title="Concluídas">
           ✔
         </button>
+        <button className={selected === 'notes' ? 'active' : ''} onClick={() => onSelect('notes')} title="Notas">
+          📝
+        </button>
         <hr />
         {folders.map((f) => (
           <button
@@ -96,6 +99,9 @@ export default function Folders({ selected, onSelect, collapsed = false }: Props
       </button>
       <button className={selected === 'done' ? 'active' : ''} onClick={() => onSelect('done')}>
         Concluídas
+      </button>
+      <button className={selected === 'notes' ? 'active' : ''} onClick={() => onSelect('notes')}>
+        Notas
       </button>
       <hr />
       {folders.map((f) =>

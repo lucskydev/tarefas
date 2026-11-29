@@ -1,28 +1,30 @@
-import { useQuery } from '@powersync/react';
-import type { TskTask } from '../lib/schema';
-import { isFolderId, type FolderSelection } from './Folders';
+import { useQuery } from "@powersync/react";
+import type { TskTask } from "../lib/schema";
+import { isFolderId, type FolderSelection } from "./Folders";
 import {
   completeTask,
   deleteTask,
   reopenTask,
   setPriority,
   type Priority,
-} from '../lib/tasks';
+} from "../lib/tasks";
 
 type Row = TskTask & { id: string; att_count: number };
 
-const PRIORITIES: Priority[] = ['alta', 'normal', 'baixa'];
+const PRIORITIES: Priority[] = ["alta", "normal", "baixa"];
 
 function fmtDue(t: Row): string | null {
   if (!t.due_at) return null;
   const d = new Date(t.due_at);
   return t.due_has_time
-    ? d.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
-    : d.toLocaleDateString('pt-BR');
+    ? d.toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })
+    : d.toLocaleDateString("pt-BR");
 }
 
 function isOverdue(t: Row): boolean {
-  return !!t.due_at && !t.completed_at && new Date(t.due_at).getTime() < Date.now();
+  return (
+    !!t.due_at && !t.completed_at && new Date(t.due_at).getTime() < Date.now()
+  );
 }
 
 interface Props {
@@ -32,28 +34,40 @@ interface Props {
   onDeleted: (id: string) => void;
 }
 
-export default function Tasks({ folder, selectedId, onOpen, onDeleted }: Props) {
-  const where: string[] = ['t.deleted_at IS NULL'];
+export default function Tasks({
+  folder,
+  selectedId,
+  onOpen,
+  onDeleted,
+}: Props) {
+  const where: string[] = ["t.deleted_at IS NULL"];
   const params: unknown[] = [];
   let order = `(t.completed_at IS NOT NULL),
                CASE t.priority WHEN 'alta' THEN 0 WHEN 'normal' THEN 1 ELSE 2 END,
                (t.due_at IS NULL), t.due_at, t.created_at`;
 
-  if (folder === 'done') {
-    where.push('t.completed_at IS NOT NULL');
-    order = 't.completed_at DESC';
+  // Notas só aparecem no item "Notas" e dentro das pastas; nunca nas listas de tarefas.
+  const NOTE = "coalesce(t.is_note, 0) = 1";
+  const TASK = "coalesce(t.is_note, 0) = 0";
+  if (folder === "notes") {
+    where.push(NOTE);
+    order = "t.updated_at DESC";
+  } else if (folder === "done") {
+    where.push("t.completed_at IS NOT NULL", TASK);
+    order = "t.completed_at DESC";
   } else {
-    where.push('t.completed_at IS NULL');
-    if (folder === 'none') where.push('t.folder_id IS NULL');
+    where.push("t.completed_at IS NULL");
+    if (!isFolderId(folder)) where.push(TASK);
+    if (folder === "none") where.push("t.folder_id IS NULL");
     else if (isFolderId(folder)) {
-      where.push('t.folder_id = ?');
+      where.push("t.folder_id = ?");
       params.push(folder);
-    } else if (folder === 'next') {
+    } else if (folder === "next") {
       // Vencidas, de hoje e de amanhã (por data); depois as sem data.
       const end = new Date();
       end.setHours(0, 0, 0, 0);
       end.setDate(end.getDate() + 2); // início de depois de amanhã (hora local)
-      where.push('(t.due_at IS NULL OR t.due_at < ?)');
+      where.push("(t.due_at IS NULL OR t.due_at < ?)");
       params.push(end.toISOString());
       order = `(t.due_at IS NULL), t.due_at,
                CASE t.priority WHEN 'alta' THEN 0 WHEN 'normal' THEN 1 ELSE 2 END, t.created_at`;
@@ -64,9 +78,9 @@ export default function Tasks({ folder, selectedId, onOpen, onDeleted }: Props) 
     `SELECT t.*,
             (SELECT count(*) FROM tsk_attachments a WHERE a.task_id = t.id AND a.deleted_at IS NULL) AS att_count
        FROM tsk_tasks t
-      WHERE ${where.join(' AND ')}
+      WHERE ${where.join(" AND ")}
       ORDER BY ${order}`,
-    params
+    params,
   );
 
   return (
@@ -74,20 +88,41 @@ export default function Tasks({ folder, selectedId, onOpen, onDeleted }: Props) 
       {tasks.length === 0 && <p className="empty">Nenhuma tarefa aqui.</p>}
       <ul>
         {tasks.map((t) => (
-          <li key={t.id} className={`task ${t.completed_at ? 'done' : ''} prio-${t.priority} ${selectedId === t.id ? 'selected' : ''}`}>
-            <input
-              type="checkbox"
-              checked={!!t.completed_at}
-              onChange={() => (t.completed_at ? reopenTask(t.id) : completeTask(t))}
-              aria-label="Concluir"
-            />
+          <li
+            key={t.id}
+            className={`task ${t.completed_at ? "done" : ""} prio-${t.priority} ${selectedId === t.id ? "selected" : ""}`}
+          >
+            {t.is_note ? (
+              <span className="note-icon" title="Nota" aria-label="Nota">
+                📝
+              </span>
+            ) : (
+              <input
+                type="checkbox"
+                checked={!!t.completed_at}
+                onChange={() =>
+                  t.completed_at ? reopenTask(t.id) : completeTask(t)
+                }
+                aria-label="Concluir"
+              />
+            )}
             <div className="body">
-              <button type="button" className="title" onClick={() => onOpen(t.id)}>
+              <button
+                type="button"
+                className="title"
+                onClick={() => onOpen(t.id)}
+              >
                 {t.title}
               </button>
-              {t.description?.split(/\r?\n/)[0].trim() && <div className="desc">{t.description.split(/\r?\n/)[0]}</div>}
+              {t.description?.split(/\r?\n/)[0].trim() && (
+                <div className="desc">{t.description.split(/\r?\n/)[0]}</div>
+              )}
               <div className="meta">
-                {fmtDue(t) && <span className={isOverdue(t) ? 'overdue' : ''}>⏰ {fmtDue(t)}</span>}
+                {fmtDue(t) && (
+                  <span className={isOverdue(t) ? "overdue" : ""}>
+                    ⏰ {fmtDue(t)}
+                  </span>
+                )}
                 {t.recurrence && <span>🔁 {t.recurrence}</span>}
                 {t.link && (
                   <a href={t.link} target="_blank" rel="noreferrer noopener">
@@ -95,26 +130,44 @@ export default function Tasks({ folder, selectedId, onOpen, onDeleted }: Props) 
                   </a>
                 )}
                 {t.latitude !== null && t.longitude !== null && (
-                  <a href={`https://www.google.com/maps?q=${t.latitude},${t.longitude}`} target="_blank" rel="noreferrer noopener">
-                    📍 {t.location_label || 'local'}
+                  <a
+                    href={`https://www.google.com/maps?q=${t.latitude},${t.longitude}`}
+                    target="_blank"
+                    rel="noreferrer noopener"
+                  >
+                    📍 {t.location_label || "local"}
                   </a>
                 )}
                 {t.att_count > 0 && <span>📎 {t.att_count}</span>}
-                {t.completed_at && <span>✔ {new Date(t.completed_at).toLocaleDateString('pt-BR')}</span>}
+                {t.completed_at && (
+                  <span>
+                    ✔ {new Date(t.completed_at).toLocaleDateString("pt-BR")}
+                  </span>
+                )}
               </div>
             </div>
-            <select value={t.priority ?? 'normal'} onChange={(e) => setPriority(t.id, e.target.value as Priority)} title="Prioridade">
-              {PRIORITIES.map((p) => (
-                <option key={p} value={p}>
-                  {p}
-                </option>
-              ))}
-            </select>
-            <button className="icon" title="Apagar" onClick={async () => {
-                if (!confirm('Apagar a tarefa?')) return;
+            {!t.is_note && (
+              <select
+                value={t.priority ?? "normal"}
+                onChange={(e) => setPriority(t.id, e.target.value as Priority)}
+                title="Prioridade"
+              >
+                {PRIORITIES.map((p) => (
+                  <option key={p} value={p}>
+                    {p}
+                  </option>
+                ))}
+              </select>
+            )}
+            <button
+              className="icon"
+              title="Apagar"
+              onClick={async () => {
+                if (!confirm("Apagar a tarefa?")) return;
                 await deleteTask(t.id);
                 onDeleted(t.id);
-              }}>
+              }}
+            >
               ×
             </button>
           </li>

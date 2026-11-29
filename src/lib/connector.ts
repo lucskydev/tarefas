@@ -16,7 +16,7 @@ const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string;
 const POWERSYNC_URL = import.meta.env.VITE_POWERSYNC_URL as string;
 
 // Colunas boolean no Postgres que no SQLite local são 0/1.
-const BOOLEAN_COLUMNS = new Set(['due_has_time']);
+const BOOLEAN_COLUMNS = new Set(['due_has_time', 'is_note']);
 
 // Erros que nunca vão passar se repetidos (dados inválidos, violação de
 // constraint, sem permissão). Descartamos a operação para não travar a fila.

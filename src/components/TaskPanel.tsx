@@ -5,7 +5,6 @@ import { createTask, isoToLocalParts, updateTask, type Priority, type Recurrence
 import { mapsUrl, parseCoords } from '../lib/files-utils';
 import Attachments from './Attachments';
 
-export type PanelMode = 'view' | 'edit';
 type Row = TskTask & { id: string };
 
 export interface NewDraft {
@@ -16,16 +15,13 @@ export interface NewDraft {
 interface Props {
   taskId: string | null; // null = tarefa nova (ainda não gravada)
   draft: NewDraft | null;
-  mode: PanelMode;
-  onMode: (m: PanelMode) => void;
   onClose: () => void;
   onCreated: (id: string) => void;
 }
 
 // Área à direita (tela cheia em telas pequenas): visualiza e edita uma tarefa.
-export default function TaskPanel({ taskId, draft, mode, onMode, onClose, onCreated }: Props) {
+export default function TaskPanel({ taskId, draft, onClose, onCreated }: Props) {
   const { data } = useQuery<Row>(`SELECT * FROM tsk_tasks WHERE id = ? AND deleted_at IS NULL`, [taskId ?? '']);
-  const [version, setVersion] = useState(0);
   const task = taskId ? data[0] : undefined;
 
   if (taskId && !task) {
@@ -40,42 +36,22 @@ export default function TaskPanel({ taskId, draft, mode, onMode, onClose, onCrea
     );
   }
 
-  // Em modo de visualização o formulário recomeça quando a tarefa muda (ex.: sincronização);
-  // em edição não, para não apagar o que está sendo digitado.
-  const key = taskId ? (mode === 'view' ? `${taskId}-v-${task!.updated_at}-${version}` : `${taskId}-e-${version}`) : 'new';
-
-  return (
-    <PanelForm
-      key={key}
-      task={task ?? null}
-      draft={draft}
-      mode={taskId ? mode : 'edit'}
-      onMode={onMode}
-      onClose={onClose}
-      onCreated={onCreated}
-      onCancelEdit={() => {
-        setVersion((v) => v + 1); // descarta o que foi digitado
-        onMode('view');
-      }}
-    />
-  );
+  // O formulário só recomeça ao trocar de tarefa: atualizações vindas da sincronização
+  // não apagam o que está sendo digitado.
+  return <PanelForm key={taskId ?? 'new'} task={task ?? null} draft={draft} onClose={onClose} onCreated={onCreated} />;
 }
 
 interface FormProps {
   task: Row | null;
   draft: NewDraft | null;
-  mode: PanelMode;
-  onMode: (m: PanelMode) => void;
   onClose: () => void;
   onCreated: (id: string) => void;
-  onCancelEdit: () => void;
 }
 
-function PanelForm({ task, draft, mode, onMode, onClose, onCreated, onCancelEdit }: FormProps) {
+function PanelForm({ task, draft, onClose, onCreated }: FormProps) {
   const { data: folders } = useQuery<TskFolder & { id: string }>(
     `SELECT * FROM tsk_folders WHERE deleted_at IS NULL ORDER BY sort_order, lower(name)`
   );
-  const view = mode === 'view';
 
   const parts = isoToLocalParts(task?.due_at ?? null);
   const [title, setTitle] = useState(task?.title ?? draft?.title ?? '');
@@ -97,7 +73,7 @@ function PanelForm({ task, draft, mode, onMode, onClose, onCreated, onCancelEdit
 
   async function save(e: FormEvent) {
     e.preventDefault();
-    if (view || !title.trim()) return;
+    if (!title.trim()) return;
     const dueAt = hasDue && dueDate ? new Date(`${dueDate}T${hasTime ? dueTime : '00:00'}`).toISOString() : null;
     const values = {
       title,
@@ -114,7 +90,6 @@ function PanelForm({ task, draft, mode, onMode, onClose, onCreated, onCancelEdit
     };
     if (task) {
       await updateTask(task, values);
-      onMode('view');
     } else {
       const id = await createTask(values);
       onCreated(id);
@@ -153,34 +128,21 @@ function PanelForm({ task, draft, mode, onMode, onClose, onCreated, onCancelEdit
     <aside className="panel card">
       <form onSubmit={save}>
         <div className="panel-head">
-          <strong>{!task ? 'Nova tarefa' : view ? 'Tarefa' : 'Editar tarefa'}</strong>
+          <strong>{task ? 'Tarefa' : 'Nova tarefa'}</strong>
           <div className="inline">
-            {view ? (
-              <>
-                <button type="button" className="small" onClick={() => onMode('edit')}>
-                  Editar
-                </button>
-                <button type="button" className="ghost small" onClick={onClose}>
-                  Fechar
-                </button>
-              </>
-            ) : (
-              <>
-                <button type="submit" className="small">
-                  Salvar
-                </button>
-                <button type="button" className="ghost small" onClick={task ? onCancelEdit : onClose}>
-                  Cancelar
-                </button>
-              </>
-            )}
+            <button type="submit" className="small">
+              Salvar
+            </button>
+            <button type="button" className="ghost small" onClick={onClose}>
+              Cancelar
+            </button>
           </div>
         </div>
 
-        <fieldset className="fields" disabled={view}>
+        <fieldset className="fields">
           <label>
             Título
-            <input value={title} onChange={(e) => setTitle(e.target.value)} required autoFocus={!view} />
+            <input value={title} onChange={(e) => setTitle(e.target.value)} required autoFocus />
           </label>
           <label>
             Descrição
@@ -230,9 +192,9 @@ function PanelForm({ task, draft, mode, onMode, onClose, onCreated, onCancelEdit
           )}
           <label>
             Link
-            <input type="url" placeholder={view ? '' : 'https://…'} value={link} onChange={(e) => setLink(e.target.value)} />
+            <input type="url" placeholder="https://…" value={link} onChange={(e) => setLink(e.target.value)} />
           </label>
-          {view && link && (
+          {link && (
             <a href={link} target="_blank" rel="noreferrer noopener">
               🔗 Abrir link
             </a>
@@ -245,16 +207,14 @@ function PanelForm({ task, draft, mode, onMode, onClose, onCreated, onCancelEdit
                   📍 {locLabel ? `${locLabel} · ` : ''}
                   {coords.lat.toFixed(5)}, {coords.lon.toFixed(5)}
                 </a>
-                {!view && (
-                  <button type="button" className="ghost small" onClick={() => setCoords(null)}>
-                    Remover
-                  </button>
-                )}
+                <button type="button" className="ghost small" onClick={() => setCoords(null)}>
+                  Remover
+                </button>
               </div>
             ) : (
               <p className="hint">Sem localização.</p>
             )}
-            {!view && (
+            {(
               <>
                 <input placeholder="Nome do local (opcional)" value={locLabel} onChange={(e) => setLocLabel(e.target.value)} />
                 <div className="inline">

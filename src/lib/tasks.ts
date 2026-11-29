@@ -14,6 +14,11 @@ export async function createFolder(name: string) {
   );
 }
 
+export async function renameFolder(id: string, name: string) {
+  if (!name.trim()) return;
+  await db.execute(`UPDATE tsk_folders SET name = ?, updated_at = ? WHERE id = ?`, [name.trim(), nowIso(), id]);
+}
+
 // Exclusão lógica: a pasta e as tarefas dela ficam com deleted_at preenchido.
 export async function deleteFolder(id: string) {
   const ts = nowIso();

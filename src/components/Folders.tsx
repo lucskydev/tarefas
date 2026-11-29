@@ -1,7 +1,14 @@
 import { useState, type FormEvent } from 'react';
 import { useQuery } from '@powersync/react';
 import type { TskFolder } from '../lib/schema';
-import { createFolder, deleteFolder } from '../lib/tasks';
+import { createFolder, deleteFolder, renameFolder } from '../lib/tasks';
+
+// Iniciais para o modo compacto: primeira letra de cada palavra (até 3). "Contas a Pagar" -> "CAP".
+export function folderInitials(name: string | null): string {
+  const words = (name ?? '').trim().split(/\s+/).filter(Boolean);
+  const letters = words.map((w) => Array.from(w)[0]).join('').toUpperCase();
+  return Array.from(letters).slice(0, 3).join('') || '?';
+}
 
 export type FolderSelection = 'all' | 'none' | string; // 'all' = todas, 'none' = sem pasta, senão o id
 
@@ -21,12 +28,20 @@ export default function Folders({ selected, onSelect, collapsed = false }: Props
       ORDER BY f.sort_order, lower(f.name)`
   );
   const [name, setName] = useState('');
+  const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null);
 
   async function add(e: FormEvent) {
     e.preventDefault();
     if (!name.trim()) return;
     await createFolder(name);
     setName('');
+  }
+
+  async function commitRename() {
+    if (!renaming) return;
+    const r = renaming;
+    setRenaming(null);
+    if (r.name.trim()) await renameFolder(r.id, r.name);
   }
 
   async function remove(id: string, folderName: string) {
@@ -53,7 +68,7 @@ export default function Folders({ selected, onSelect, collapsed = false }: Props
             onClick={() => onSelect(f.id)}
             title={`${f.name ?? ''}${f.pending > 0 ? ` (${f.pending})` : ''}`}
           >
-            {(f.name ?? '?').trim().charAt(0).toUpperCase() || '?'}
+            {folderInitials(f.name)}
           </button>
         ))}
       </nav>
@@ -69,16 +84,34 @@ export default function Folders({ selected, onSelect, collapsed = false }: Props
         Sem pasta
       </button>
       <hr />
-      {folders.map((f) => (
-        <div key={f.id} className={`folder-row ${selected === f.id ? 'active' : ''}`}>
-          <button onClick={() => onSelect(f.id)}>
-            {f.name} {f.pending > 0 && <small>({f.pending})</small>}
-          </button>
-          <button className="icon" title="Apagar pasta" onClick={() => remove(f.id, f.name ?? '')}>
-            ×
-          </button>
-        </div>
-      ))}
+      {folders.map((f) =>
+        renaming?.id === f.id ? (
+          <input
+            key={f.id}
+            autoFocus
+            value={renaming.name}
+            onChange={(e) => setRenaming({ id: f.id, name: e.target.value })}
+            onBlur={commitRename}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') commitRename();
+              if (e.key === 'Escape') setRenaming(null);
+            }}
+            aria-label="Novo nome da pasta"
+          />
+        ) : (
+          <div key={f.id} className={`folder-row ${selected === f.id ? 'active' : ''}`}>
+            <button onClick={() => onSelect(f.id)}>
+              {f.name} {f.pending > 0 && <small>({f.pending})</small>}
+            </button>
+            <button className="icon" title="Renomear pasta" onClick={() => setRenaming({ id: f.id, name: f.name ?? '' })}>
+              ✎
+            </button>
+            <button className="icon" title="Apagar pasta" onClick={() => remove(f.id, f.name ?? '')}>
+              ×
+            </button>
+          </div>
+        )
+      )}
       <form onSubmit={add} className="inline">
         <input placeholder="Nova pasta" value={name} onChange={(e) => setName(e.target.value)} />
         <button>+</button>

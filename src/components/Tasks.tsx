@@ -29,7 +29,7 @@ function isOverdue(t: Row): boolean {
 interface Props {
   folder: FolderSelection;
   selectedId: string | null;
-  onOpen: (id: string, mode: 'view' | 'edit') => void;
+  onOpen: (id: string) => void;
   onDeleted: (id: string) => void;
 }
 
@@ -72,7 +72,7 @@ export default function Tasks({ folder, selectedId, onOpen, onDeleted }: Props) 
               aria-label="Concluir"
             />
             <div className="body">
-              <button type="button" className="title" onClick={() => onOpen(t.id, 'view')}>
+              <button type="button" className="title" onClick={() => onOpen(t.id)}>
                 {t.title}
               </button>
               {t.description && <div className="desc">{t.description}</div>}
@@ -100,9 +100,6 @@ export default function Tasks({ folder, selectedId, onOpen, onDeleted }: Props) 
                 </option>
               ))}
             </select>
-            <button className="icon" title="Editar" onClick={() => onOpen(t.id, 'edit')}>
-              ✎
-            </button>
             <button className="icon" title="Apagar" onClick={async () => {
                 if (!confirm('Apagar a tarefa?')) return;
                 await deleteTask(t.id);

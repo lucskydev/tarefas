@@ -4,7 +4,7 @@ import { clearStoredSession, readStoredUserId } from './lib/connector';
 import Login from './components/Login';
 import Folders, { type FolderSelection } from './components/Folders';
 import Tasks from './components/Tasks';
-import TaskPanel, { type NewDraft, type PanelMode } from './components/TaskPanel';
+import TaskPanel, { type NewDraft } from './components/TaskPanel';
 import SyncStatus from './components/SyncStatus';
 import Report from './components/Report';
 import { applyTheme, getTheme, type Theme } from './lib/theme';
@@ -45,7 +45,7 @@ export default function App() {
       return false;
     }
   });
-  const [panel, setPanel] = useState<{ taskId: string | null; draft: NewDraft | null; mode: PanelMode } | null>(null);
+  const [panel, setPanel] = useState<{ taskId: string | null; draft: NewDraft | null } | null>(null);
   const [newTitle, setNewTitle] = useState('');
   const [view, setView] = useState<'tarefas' | 'relatorio'>('tarefas');
 
@@ -82,7 +82,6 @@ export default function App() {
     setPanel({
       taskId: null,
       draft: { title: newTitle.trim(), folderId: folder === 'all' || folder === 'none' ? null : folder },
-      mode: 'edit',
     });
     setNewTitle('');
   }
@@ -176,17 +175,15 @@ export default function App() {
           <Tasks
             folder={folder}
             selectedId={panel?.taskId ?? null}
-            onOpen={(id, mode) => setPanel({ taskId: id, draft: null, mode })}
+            onOpen={(id) => setPanel({ taskId: id, draft: null })}
             onDeleted={(id) => setPanel((p) => (p?.taskId === id ? null : p))}
           />
           {panel && (
             <TaskPanel
               taskId={panel.taskId}
               draft={panel.draft}
-              mode={panel.mode}
-              onMode={(mode) => setPanel((p) => (p ? { ...p, mode } : p))}
               onClose={() => setPanel(null)}
-              onCreated={(id) => setPanel({ taskId: id, draft: null, mode: 'view' })}
+              onCreated={(id) => setPanel({ taskId: id, draft: null })}
             />
           )}
         </div>

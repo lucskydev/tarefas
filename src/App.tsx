@@ -8,6 +8,7 @@ import TaskPanel, { type NewDraft } from './components/TaskPanel';
 import SyncStatus from './components/SyncStatus';
 import Report from './components/Report';
 import { applyTheme, getTheme, type Theme } from './lib/theme';
+import { clearWidget, startWidgetSync } from './lib/widget-sync';
 import { clearLocalFiles, pendingFileIds, startUploader } from './lib/files';
 
 const SESSION_CHECK_TIMEOUT_MS = 3000;
@@ -77,7 +78,12 @@ export default function App() {
   useEffect(() => {
     if (!userId) return;
     startSync().catch((e) => console.error('Falha ao iniciar a sincronização', e));
-    return startUploader(); // envia anexos pendentes quando houver internet
+    const stopUploader = startUploader(); // envia anexos pendentes quando houver internet
+    const stopWidget = startWidgetSync(); // mantém o widget do Android atualizado
+    return () => {
+      stopUploader();
+      stopWidget();
+    };
   }, [userId]);
 
   // A tarefa nova só é gravada ao clicar em Salvar no painel. O tipo padrão é Tarefa.
@@ -113,6 +119,7 @@ export default function App() {
       if (!confirm(`Ainda há ${what} não enviado(s) ao servidor. Serão PERDIDOS se você sair agora. Sair mesmo assim?`)) return;
     }
     await clearLocalFiles();
+    await clearWidget();
     // Apaga os dados locais deste navegador; continuam seguros no Supabase.
     await db.disconnectAndClear();
     // Encerra a sessão só DESTE aparelho (o celular continua logado). Com internet, avisa o servidor

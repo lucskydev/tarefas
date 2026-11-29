@@ -4,4 +4,5 @@
     <string name="title_activity_main">Tarefas</string>
     <string name="package_name">dev.lucsky.tarefas</string>
     <string name="custom_url_scheme">dev.lucsky.tarefas</string>
+    <string name="widget_description">Suas próximas tarefas na tela inicial</string>
 </resources>

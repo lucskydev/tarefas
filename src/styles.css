@@ -56,7 +56,7 @@ header .sync { margin-left: auto; }
 .layout.with-panel { max-width: none; grid-template-columns: 240px minmax(0, 1fr) minmax(360px, 45%); }
 .layout.with-panel.collapsed { grid-template-columns: 56px minmax(0, 1fr) minmax(360px, 45%); }
 @media (max-width: 700px) {
-  .layout, .layout.with-panel { grid-template-columns: 1fr; }
+  .layout, .layout.with-panel { grid-template-columns: minmax(0, 1fr); }
   .layout.collapsed, .layout.with-panel.collapsed { grid-template-columns: 48px minmax(0, 1fr); }
 }
 button.icon-btn { padding: 6px 10px; }
@@ -162,3 +162,12 @@ button.ghost.on { border-color: var(--accent); color: var(--accent); }
 .datefield-native { position: absolute; right: 0; bottom: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 .note-icon { width: 20px; text-align: center; }
 .search-bar { flex: 1; min-width: 140px; max-width: 360px; }
+
+/* Evita que textos/campos largos alarguem a tela (rolagem lateral no celular). */
+.tasks { grid-template-columns: minmax(0, 1fr); }
+ul { grid-template-columns: minmax(0, 1fr); }
+.panel form, fieldset.fields, .modal { grid-template-columns: minmax(0, 1fr); }
+.panel { overflow-x: hidden; }
+.panel .inline > label, .panel .inline > select { min-width: 0; flex: 1 1 8em; }
+.panel select, .panel input, .panel textarea { max-width: 100%; }
+.task .body { overflow: hidden; }

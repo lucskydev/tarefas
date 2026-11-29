@@ -6,6 +6,7 @@ import Folders, { type FolderSelection } from './components/Folders';
 import Tasks from './components/Tasks';
 import SyncStatus from './components/SyncStatus';
 import Report from './components/Report';
+import { applyTheme, getTheme, type Theme } from './lib/theme';
 import { clearLocalFiles, pendingFileIds, startUploader } from './lib/files';
 
 const SESSION_CHECK_TIMEOUT_MS = 3000;
@@ -34,6 +35,15 @@ export default function App() {
   const [userId, setUserId] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   const [folder, setFolder] = useState<FolderSelection>('all');
+  const [theme, setTheme] = useState<Theme>(getTheme);
+  const [collapsed, setCollapsed] = useState<boolean>(() => {
+    try {
+      const v = localStorage.getItem('tsk-sidebar');
+      return v === null ? window.innerWidth <= 700 : v === '1';
+    } catch {
+      return false;
+    }
+  });
   const [view, setView] = useState<'tarefas' | 'relatorio'>('tarefas');
 
   // A sessão do Supabase fica guardada no navegador, então abre offline também.
@@ -60,6 +70,24 @@ export default function App() {
     startSync().catch((e) => console.error('Falha ao iniciar a sincronização', e));
     return startUploader(); // envia anexos pendentes quando houver internet
   }, [userId]);
+
+  function toggleSidebar() {
+    const next = !collapsed;
+    setCollapsed(next);
+    try {
+      localStorage.setItem('tsk-sidebar', next ? '1' : '0');
+    } catch {
+      /* ignora */
+    }
+  }
+
+  function cycleTheme() {
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark' ||
+      (theme === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    const next: Theme = isDark ? 'light' : 'dark';
+    setTheme(next);
+    applyTheme(next);
+  }
 
   async function logout() {
     // Sair apaga os dados locais: avisa se ainda há alterações que não chegaram ao servidor.
@@ -92,6 +120,16 @@ export default function App() {
   return (
     <div className="app">
       <header className="no-print">
+        {view === 'tarefas' && (
+          <button
+            className="ghost icon-btn"
+            onClick={toggleSidebar}
+            aria-label={collapsed ? 'Mostrar pastas' : 'Recolher pastas'}
+            title={collapsed ? 'Mostrar pastas' : 'Recolher pastas'}
+          >
+            {collapsed ? '☰' : '«'}
+          </button>
+        )}
         <h1>Tarefas</h1>
         <nav className="views no-print">
           <button className={view === 'tarefas' ? '' : 'ghost'} onClick={() => setView('tarefas')}>
@@ -102,12 +140,18 @@ export default function App() {
           </button>
         </nav>
         <SyncStatus />
+        <button className="ghost icon-btn" onClick={cycleTheme} aria-label="Alternar tema claro/escuro" title="Alternar tema claro/escuro">
+          {document.documentElement.getAttribute('data-theme') === 'dark' ||
+          (theme === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+            ? '☀'
+            : '☾'}
+        </button>
         <button className="ghost" onClick={logout}>
           Sair
         </button>
       </header>
       {view === 'tarefas' ? (
-        <div className="layout">
+        <div className={`layout${collapsed ? ' collapsed' : ''}`}>
           <Folders selected={folder} onSelect={setFolder} />
           <Tasks folder={folder} />
         </div>

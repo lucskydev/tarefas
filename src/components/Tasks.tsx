@@ -9,6 +9,9 @@ import {
   type Priority,
 } from "../lib/tasks";
 
+// Sem maiúsculas e sem acentos, para "acao" achar "Ação".
+const norm = (x: string) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
 type Row = TskTask & { id: string; att_count: number };
 
 const PRIORITIES: Priority[] = ["alta", "normal", "baixa"];
@@ -32,6 +35,7 @@ interface Props {
   selectedId: string | null;
   onOpen: (id: string) => void;
   onDeleted: (id: string) => void;
+  search: string;
 }
 
 export default function Tasks({
@@ -39,6 +43,7 @@ export default function Tasks({
   selectedId,
   onOpen,
   onDeleted,
+  search,
 }: Props) {
   const where: string[] = ["t.deleted_at IS NULL"];
   const params: unknown[] = [];
@@ -74,7 +79,16 @@ export default function Tasks({
     }
   }
 
-  const { data: tasks } = useQuery<Row>(
+  // Pesquisa: ignora pasta/tipo/situação e procura em tarefas e notas (título e descrição).
+  const query = norm(search.trim());
+  const searching = query !== "";
+  if (searching) {
+    where.length = 1;
+    params.length = 0;
+    order = "(t.completed_at IS NOT NULL), t.updated_at DESC";
+  }
+
+  const { data: allRows } = useQuery<Row>(
     `SELECT t.*,
             (SELECT count(*) FROM tsk_attachments a WHERE a.task_id = t.id AND a.deleted_at IS NULL) AS att_count
        FROM tsk_tasks t
@@ -83,9 +97,18 @@ export default function Tasks({
     params,
   );
 
+  const tasks = searching
+    ? allRows.filter((t) => norm(t.title ?? "").includes(query) || norm(t.description ?? "").includes(query))
+    : allRows;
+
   return (
     <section className="tasks">
-      {tasks.length === 0 && <p className="empty">Nenhuma tarefa aqui.</p>}
+      {searching && (
+        <p className="hint">
+          Resultados para “{search.trim()}”: {tasks.length}
+        </p>
+      )}
+      {tasks.length === 0 && <p className="empty">{searching ? "Nada encontrado." : "Nenhuma tarefa aqui."}</p>}
       <ul>
         {tasks.map((t) => (
           <li

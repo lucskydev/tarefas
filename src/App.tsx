@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { connector, db, startSync } from './lib/powersync-db';
 import { clearStoredSession, readStoredUserId } from './lib/connector';
 import Login from './components/Login';
@@ -46,7 +46,7 @@ export default function App() {
     }
   });
   const [panel, setPanel] = useState<{ taskId: string | null; draft: NewDraft | null } | null>(null);
-  const [newTitle, setNewTitle] = useState('');
+  const [search, setSearch] = useState('');
   const [showReport, setShowReport] = useState(false);
   const dirtyRef = useRef(false);
   const setDirty = useCallback((d: boolean) => {
@@ -80,16 +80,10 @@ export default function App() {
     return startUploader(); // envia anexos pendentes quando houver internet
   }, [userId]);
 
-  // A tarefa nova só é gravada ao clicar em Salvar no painel.
-  function startNewTask(e: FormEvent) {
-    e.preventDefault();
-    if (!newTitle.trim()) return;
+  // A tarefa nova só é gravada ao clicar em Salvar no painel. O tipo padrão é Tarefa.
+  function startNewTask() {
     if (!canLeavePanel()) return;
-    setPanel({
-      taskId: null,
-      draft: { title: newTitle.trim(), isNote: folder === 'notes', folderId: isFolderId(folder) ? folder : null },
-    });
-    setNewTitle('');
+    setPanel({ taskId: null, draft: { title: '', isNote: false, folderId: isFolderId(folder) ? folder : null } });
   }
 
   function toggleSidebar() {
@@ -150,10 +144,16 @@ export default function App() {
           {collapsed ? '☰' : '«'}
         </button>
         <h1>Tarefas</h1>
-        <form className="new-task-bar no-print" onSubmit={startNewTask}>
-          <input placeholder="Nova tarefa…" value={newTitle} onChange={(e) => setNewTitle(e.target.value)} aria-label="Título da nova tarefa" />
-          <button>Adicionar</button>
-        </form>
+        <button onClick={startNewTask}>Novo</button>
+        <input
+          type="search"
+          className="search-bar no-print"
+          placeholder="Pesquisar…"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          onKeyDown={(e) => e.key === 'Escape' && setSearch('')}
+          aria-label="Pesquisar em tarefas e notas"
+        />
         <SyncStatus />
         <button className="ghost icon-btn" onClick={() => setShowReport(true)} aria-label="Relatórios" title="Relatórios de tarefas concluídas">
           📊
@@ -169,9 +169,10 @@ export default function App() {
         </button>
       </header>
       <div className={`layout${collapsed ? ' collapsed' : ''}${panel ? ' with-panel' : ''}`}>
-        <Folders selected={folder} onSelect={setFolder} collapsed={collapsed} />
+        <Folders selected={folder} onSelect={(f) => { setFolder(f); setSearch(''); }} collapsed={collapsed} />
         <Tasks
           folder={folder}
+          search={search}
           selectedId={panel?.taskId ?? null}
           onOpen={(id) => {
             if (id === panel?.taskId || canLeavePanel()) setPanel({ taskId: id, draft: null });

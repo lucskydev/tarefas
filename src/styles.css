@@ -161,3 +161,4 @@ button.ghost.on { border-color: var(--accent); color: var(--accent); }
 .datefield input:not(.datefield-native) { width: 8.5em; }
 .datefield-native { position: absolute; right: 0; bottom: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 .note-icon { width: 20px; text-align: center; }
+.search-bar { flex: 1; min-width: 140px; max-width: 360px; }

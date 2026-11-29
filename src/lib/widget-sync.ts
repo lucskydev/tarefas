@@ -32,8 +32,8 @@ function fmtDue(iso: string | null, hasTime: number | null): { due: string; over
 }
 
 export function startWidgetSync(): () => void {
-  const b = bridge;
-  if (!b) return () => {};
+  if (!bridge) return () => {};
+  const b: WidgetBridge = bridge;
   let stopped = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let last = '';

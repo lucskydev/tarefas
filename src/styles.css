@@ -157,3 +157,6 @@ button.rec { background: var(--bad); }
 .folders { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; }
 .due { display: grid; gap: 6px; }
 button.ghost.on { border-color: var(--accent); color: var(--accent); }
+.datefield { position: relative; display: inline-flex; gap: 6px; align-items: center; }
+.datefield input:not(.datefield-native) { width: 8.5em; }
+.datefield-native { position: absolute; right: 0; bottom: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }

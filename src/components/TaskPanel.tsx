@@ -4,6 +4,7 @@ import type { TskFolder, TskTask } from '../lib/schema';
 import { createTask, isoToLocalParts, updateTask, type Priority, type Recurrence } from '../lib/tasks';
 import { mapsUrl, parseCoords } from '../lib/files-utils';
 import Attachments from './Attachments';
+import DateField from './DateField';
 
 type Row = TskTask & { id: string };
 
@@ -24,12 +25,11 @@ interface Props {
   taskId: string | null; // null = tarefa nova (ainda não gravada)
   draft: NewDraft | null;
   onClose: () => void;
-  onCreated: (id: string) => void;
   onDirtyChange: (dirty: boolean) => void;
 }
 
 // Área à direita (tela cheia em telas pequenas): visualiza e edita uma tarefa.
-export default function TaskPanel({ taskId, draft, onClose, onCreated, onDirtyChange }: Props) {
+export default function TaskPanel({ taskId, draft, onClose, onDirtyChange }: Props) {
   const { data } = useQuery<Row>(`SELECT * FROM tsk_tasks WHERE id = ? AND deleted_at IS NULL`, [taskId ?? '']);
   const task = taskId ? data[0] : undefined;
 
@@ -47,18 +47,17 @@ export default function TaskPanel({ taskId, draft, onClose, onCreated, onDirtyCh
 
   // O formulário só recomeça ao trocar de tarefa: atualizações vindas da sincronização
   // não apagam o que está sendo digitado.
-  return <PanelForm key={taskId ?? 'new'} task={task ?? null} draft={draft} onClose={onClose} onCreated={onCreated} onDirtyChange={onDirtyChange} />;
+  return <PanelForm key={taskId ?? 'new'} task={task ?? null} draft={draft} onClose={onClose} onDirtyChange={onDirtyChange} />;
 }
 
 interface FormProps {
   task: Row | null;
   draft: NewDraft | null;
   onClose: () => void;
-  onCreated: (id: string) => void;
   onDirtyChange: (dirty: boolean) => void;
 }
 
-function PanelForm({ task, draft, onClose, onCreated, onDirtyChange }: FormProps) {
+function PanelForm({ task, draft, onClose, onDirtyChange }: FormProps) {
   const { data: folders } = useQuery<TskFolder & { id: string }>(
     `SELECT * FROM tsk_folders WHERE deleted_at IS NULL ORDER BY sort_order, lower(name)`
   );
@@ -82,7 +81,7 @@ function PanelForm({ task, draft, onClose, onCreated, onDirtyChange }: FormProps
 
   // Há alterações não salvas? Compara o conteúdo atual com o último estado salvo.
   const snapshot = JSON.stringify([title, description, folderId, priority, hasTime, dueDate, dueTime, recurrence, link, coords, locLabel]);
-  const [baseline, setBaseline] = useState(snapshot);
+  const [baseline] = useState(snapshot);
   const dirty = snapshot !== baseline;
   useEffect(() => {
     onDirtyChange(dirty);
@@ -113,12 +112,10 @@ function PanelForm({ task, draft, onClose, onCreated, onDirtyChange }: FormProps
     };
     if (task) {
       await updateTask(task, values);
-      setBaseline(snapshot);
     } else {
-      const id = await createTask(values);
-      setBaseline(snapshot);
-      onCreated(id);
+      await createTask(values);
     }
+    onClose(); // salvar fecha o painel
   }
 
   function useMyPosition() {
@@ -224,7 +221,7 @@ function PanelForm({ task, draft, onClose, onCreated, onDirtyChange }: FormProps
               </button>
             </div>
             <div className="inline">
-              <input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+              <DateField value={dueDate} onChange={setDueDate} />
               {dueDate && (
                 <label className="toggle">
                   <input type="checkbox" checked={hasTime} onChange={(e) => setHasTime(e.target.checked)} /> Com hora

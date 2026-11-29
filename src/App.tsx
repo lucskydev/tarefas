@@ -183,7 +183,6 @@ export default function App() {
             taskId={panel.taskId}
             draft={panel.draft}
             onClose={() => setPanel(null)}
-            onCreated={(id) => setPanel({ taskId: id, draft: null })}
             onDirtyChange={setDirty}
           />
         )}

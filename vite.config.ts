@@ -8,6 +8,8 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
+      // No app Android (VITE_NATIVE=1) os arquivos já vão dentro do APK: sem service worker.
+      disable: process.env.VITE_NATIVE === '1',
       // "prompt": o app avisa que há versão nova e você escolhe quando atualizar
       // (recarregar sozinho no meio de uma edição seria ruim num app de tarefas).
       registerType: 'prompt',

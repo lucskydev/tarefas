@@ -1,0 +1,72 @@
+name: Gerar APK Android
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: # manual: aba Actions -> "Gerar APK Android" -> Run workflow
+
+permissions:
+  contents: write # para publicar o APK na página de Releases
+
+concurrency:
+  group: android
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    env:
+      VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || 'https://rbplmhxdqkhioprcrrcs.supabase.co' }}
+      VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+      VITE_POWERSYNC_URL: ${{ vars.VITE_POWERSYNC_URL }}
+      VITE_BASE: /
+      VITE_NATIVE: '1' # sem service worker: os arquivos já vão dentro do APK
+    steps:
+      - name: Conferir variáveis do repositório
+        run: |
+          missing=0
+          for v in VITE_SUPABASE_PUBLISHABLE_KEY VITE_POWERSYNC_URL; do
+            if [ -z "${!v}" ]; then
+              echo "::error::Falta a variável de repositório $v (Settings -> Secrets and variables -> Actions -> Variables)."
+              missing=1
+            fi
+          done
+          exit $missing
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - run: npm ci
+      - run: npm run build
+      - run: npx cap sync android
+
+      - name: Compilar o APK
+        working-directory: android
+        run: ./gradlew assembleDebug -PversionCode=${{ github.run_number }} -PversionName=1.0.${{ github.run_number }}
+
+      - name: Guardar o APK como artefato
+        uses: actions/upload-artifact@v4
+        with:
+          name: tarefas-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+
+      # Página fixa para baixar pelo celular: https://github.com/<usuario>/<repositorio>/releases/tag/apk-latest
+      - name: Publicar o APK na página de Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk tarefas.apk
+          gh release delete apk-latest --cleanup-tag --yes || true
+          gh release create apk-latest tarefas.apk \
+            --title "Tarefas (APK) — versão ${{ github.run_number }}" \
+            --notes "APK de uso pessoal. Baixe o arquivo tarefas.apk e instale por cima da versão anterior." \
+            --target "${{ github.sha }}"

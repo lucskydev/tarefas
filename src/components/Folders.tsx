@@ -11,8 +11,8 @@ export function folderInitials(name: string | null): string {
 }
 
 // 'next' = Próximas Tarefas, 'all' = todas pendentes, 'none' = sem pasta, 'done' = concluídas, senão o id da pasta
-export type FolderSelection = 'next' | 'all' | 'none' | 'done' | 'notes' | string;
-export const isFolderId = (s: FolderSelection) => !['next', 'all', 'none', 'done', 'notes'].includes(s);
+export type FolderSelection = 'next' | 'all' | 'none' | 'done' | 'notes' | 'trash' | string;
+export const isFolderId = (s: FolderSelection) => !['next', 'all', 'none', 'done', 'notes', 'trash'].includes(s);
 
 interface Props {
   selected: FolderSelection;
@@ -71,6 +71,9 @@ export default function Folders({ selected, onSelect, collapsed = false }: Props
         <button className={selected === 'notes' ? 'active' : ''} onClick={() => onSelect('notes')} title="Notas">
           📝
         </button>
+        <button className={selected === 'trash' ? 'active' : ''} onClick={() => onSelect('trash')} title="Lixeira">
+          🗑
+        </button>
         <hr />
         {folders.map((f) => (
           <button
@@ -102,6 +105,9 @@ export default function Folders({ selected, onSelect, collapsed = false }: Props
       </button>
       <button className={selected === 'notes' ? 'active' : ''} onClick={() => onSelect('notes')}>
         Notas
+      </button>
+      <button className={selected === 'trash' ? 'active' : ''} onClick={() => onSelect('trash')}>
+        Lixeira
       </button>
       <hr />
       {folders.map((f) =>

@@ -186,7 +186,7 @@ export default function Tasks({
               className="icon"
               title="Apagar"
               onClick={async () => {
-                if (!confirm("Apagar a tarefa?")) return;
+                if (!confirm("Mandar para a lixeira? Os anexos vão junto e podem ser restaurados.")) return;
                 await deleteTask(t.id);
                 onDeleted(t.id);
               }}

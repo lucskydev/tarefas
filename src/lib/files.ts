@@ -248,3 +248,16 @@ export async function removeAttachment(att: Pick<TskAttachment, 'id' | 'storage_
     connector.client.storage.from(BUCKET).remove([att.storage_path]).catch(() => {});
   }
 }
+
+// ---------- Exclusão definitiva (lixeira) ----------
+// Apaga do Storage e do cache local os arquivos dos anexos informados. Falha (sem apagar nada) se não
+// conseguir remover do Storage, para não deixar arquivos órfãos sem registro.
+export async function purgeAttachmentFiles(atts: { id: string; storage_path: string | null }[]) {
+  const paths = atts.map((a) => a.storage_path).filter((p): p is string => !!p);
+  if (paths.length) {
+    const { error } = await connector.client.storage.from(BUCKET).remove(paths);
+    if (error) throw new Error(`Não foi possível apagar os arquivos do servidor: ${error.message}`);
+  }
+  for (const a of atts) await delLocal(a.id);
+  notify();
+}

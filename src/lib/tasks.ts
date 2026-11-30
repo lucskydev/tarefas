@@ -24,6 +24,12 @@ export async function deleteFolder(id: string) {
   const ts = nowIso();
   await db.writeTransaction(async (tx) => {
     await tx.execute(`UPDATE tsk_tasks SET deleted_at = ?, updated_at = ? WHERE folder_id = ? AND deleted_at IS NULL`, [ts, ts, id]);
+    // Os anexos dessas tarefas vão para a lixeira junto (mesmo instante, para voltarem juntos).
+    await tx.execute(
+      `UPDATE tsk_attachments SET deleted_at = ?, updated_at = ?
+        WHERE deleted_at IS NULL AND task_id IN (SELECT id FROM tsk_tasks WHERE folder_id = ? AND deleted_at = ?)`,
+      [ts, ts, id, ts]
+    );
     await tx.execute(`UPDATE tsk_folders SET deleted_at = ?, updated_at = ? WHERE id = ?`, [ts, ts, id]);
   });
 }
@@ -74,9 +80,14 @@ export async function createTask(t: NewTask): Promise<string> {
   return id;
 }
 
+// Apagar = mandar para a lixeira: a tarefa e os anexos dela (mesmo instante, para voltarem juntos).
+// Os arquivos só são apagados de vez em "Excluir definitivamente" (ver lib/trash.ts).
 export async function deleteTask(id: string) {
   const ts = nowIso();
-  await db.execute(`UPDATE tsk_tasks SET deleted_at = ?, updated_at = ? WHERE id = ?`, [ts, ts, id]);
+  await db.writeTransaction(async (tx) => {
+    await tx.execute(`UPDATE tsk_tasks SET deleted_at = ?, updated_at = ? WHERE id = ?`, [ts, ts, id]);
+    await tx.execute(`UPDATE tsk_attachments SET deleted_at = ?, updated_at = ? WHERE task_id = ? AND deleted_at IS NULL`, [ts, ts, id]);
+  });
 }
 
 export async function setPriority(id: string, priority: Priority) {

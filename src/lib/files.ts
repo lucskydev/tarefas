@@ -163,6 +163,15 @@ export async function addAttachment({ taskId, blob, mime, fileName, durationSeco
   void uploadPending();
 }
 
+// Restauração de backup: guarda o arquivo no cache local; o enviador o sobe ao Storage depois.
+// O caminho é refeito com o usuário ATUAL (a política do Storage exige a pasta do próprio usuário).
+export async function storeRestoredFile(taskId: string, attId: string, mime: string, blob: Blob): Promise<string> {
+  const path = storagePath(await currentUserId(), taskId, attId, mime);
+  await putLocal({ id: attId, path, mime: baseMime(mime), blob, uploaded: false });
+  notify();
+  return path;
+}
+
 // ---------- Envio em segundo plano ----------
 let uploading = false;
 

@@ -7,6 +7,7 @@ import Tasks from './components/Tasks';
 import TaskPanel, { type NewDraft } from './components/TaskPanel';
 import SyncStatus from './components/SyncStatus';
 import BackupButton from './components/BackupButton';
+import RestoreButton from './components/RestoreButton';
 import Report from './components/Report';
 import { applyTheme, getTheme, type Theme } from './lib/theme';
 import { clearWidget, startWidgetSync } from './lib/widget-sync';
@@ -164,6 +165,7 @@ export default function App() {
         />
         <SyncStatus />
         <BackupButton />
+        <RestoreButton />
         <button className="ghost icon-btn" onClick={() => setShowReport(true)} aria-label="Relatórios" title="Relatórios de tarefas concluídas">
           📊
         </button>

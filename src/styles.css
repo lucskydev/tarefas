@@ -171,3 +171,9 @@ ul { grid-template-columns: minmax(0, 1fr); }
 .panel .inline > label, .panel .inline > select { min-width: 0; flex: 1 1 8em; }
 .panel select, .panel input, .panel textarea { max-width: 100%; }
 .task .body { overflow: hidden; }
+
+.photo-viewer { position: fixed; inset: 0; z-index: 40; background: #000; display: flex; flex-direction: column; }
+.photo-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 10px; background: var(--card); color: var(--text); }
+.photo-bar .att-name { flex: 1 1 100%; }
+.photo-box { flex: 1; min-height: 0; overflow: auto; display: grid; place-items: center; touch-action: pan-x pan-y; }
+.photo-box img { display: block; margin: auto; user-select: none; -webkit-user-select: none; }

@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { useQuery } from '@powersync/react';
 import type { TskAttachment } from '../lib/schema';
-import { addAttachment, onFilesChange, openAttachment, pendingFileIds, removeAttachment } from '../lib/files';
+import { addAttachment, getAttachmentBlob, onFilesChange, openAttachment, pendingFileIds, removeAttachment } from '../lib/files';
+import PhotoViewer from './PhotoViewer';
+import { isNative, nativeSave, nativeShare, nativeView } from '../lib/native-files';
 import { MAX_AUDIO_SECONDS, formatBytes, formatDuration } from '../lib/files-utils';
 
 type Row = TskAttachment & { id: string };
@@ -18,6 +20,8 @@ export default function Attachments({ taskId }: { taskId: string }) {
   const [pending, setPending] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
   const [preview, setPreview] = useState<{ id: string; url: string; kind: string } | null>(null);
+  const [viewer, setViewer] = useState<{ att: Row; url: string } | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   // Marca "pendente de envio" nos arquivos que ainda não subiram.
   useEffect(() => {
@@ -47,8 +51,54 @@ export default function Attachments({ taskId }: { taskId: string }) {
     }
   }
 
+  const mimeOf = (a: Row) => a.mime_type ?? (a.kind === 'pdf' ? 'application/pdf' : a.kind === 'foto' ? 'image/jpeg' : 'application/octet-stream');
+  const nameOf = (a: Row) => a.file_name ?? `anexo-${a.id.slice(0, 6)}`;
+
+  // Salvar no aparelho: Android -> pasta Downloads/Tarefas; site -> download do navegador.
+  async function save(a: Row) {
+    setError(null);
+    setNotice(null);
+    try {
+      const blob = await getAttachmentBlob(a);
+      if (isNative) {
+        const where = await nativeSave(blob, nameOf(a), mimeOf(a));
+        setNotice(where ? `Salvo em ${where}.` : 'Arquivo enviado para salvar.');
+      } else {
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = nameOf(a);
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    }
+  }
+
+  async function share(a: Row) {
+    try {
+      await nativeShare(await getAttachmentBlob(a), nameOf(a), mimeOf(a));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    }
+  }
+
   async function toggle(a: Row) {
     setError(null);
+    setNotice(null);
+    // Foto: tela cheia com zoom. PDF no Android: abre no leitor de PDF do aparelho.
+    if (a.kind === 'foto' || (a.kind === 'pdf' && isNative)) {
+      try {
+        if (a.kind === 'foto') setViewer({ att: a, url: await openAttachment(a) });
+        else await nativeView(await getAttachmentBlob(a), nameOf(a), mimeOf(a));
+      } catch (err) {
+        setError(err instanceof Error ? err.message : String(err));
+      }
+      return;
+    }
     if (preview?.id === a.id) {
       setPreview(null);
       return;
@@ -82,6 +132,7 @@ export default function Attachments({ taskId }: { taskId: string }) {
         <VoiceRecorder taskId={taskId} onError={setError} />
       </div>
       {error && <p className="error">{error}</p>}
+      {notice && <p className="hint">{notice}</p>}
       {items.length === 0 && <p className="hint">Nenhum anexo.</p>}
       <ul className="att-list">
         {items.map((a) => (
@@ -97,13 +148,15 @@ export default function Attachments({ taskId }: { taskId: string }) {
               <button type="button" className="ghost small" onClick={() => toggle(a)}>
                 {preview?.id === a.id ? 'Fechar' : 'Ver'}
               </button>
+              <button type="button" className="ghost small" onClick={() => save(a)}>
+                {isNative ? 'Salvar' : 'Baixar'}
+              </button>
               <button type="button" className="icon" title="Remover" onClick={() => remove(a)}>
                 ×
               </button>
             </div>
             {preview?.id === a.id && (
               <div className="preview">
-                {a.kind === 'foto' && <img src={preview.url} alt={a.file_name ?? 'foto'} />}
                 {a.kind === 'audio' && <audio controls src={preview.url} />}
                 {a.kind === 'pdf' && (
                   <a href={preview.url} target="_blank" rel="noreferrer noopener">
@@ -115,6 +168,18 @@ export default function Attachments({ taskId }: { taskId: string }) {
           </li>
         ))}
       </ul>
+      {viewer && (
+        <PhotoViewer
+          url={viewer.url}
+          name={nameOf(viewer.att)}
+          onClose={() => {
+            URL.revokeObjectURL(viewer.url);
+            setViewer(null);
+          }}
+          onSave={() => save(viewer.att)}
+          onShare={isNative ? () => share(viewer.att) : undefined}
+        />
+      )}
     </fieldset>
   );
 }

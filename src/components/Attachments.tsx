@@ -38,6 +38,52 @@ export default function Attachments({ taskId }: { taskId: string }) {
   // Libera a URL temporária do preview ao trocar/fechar.
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview.url); }, [preview]);
 
+  // Adiciona imagens coladas (Ctrl+V / Cmd+V) ou vindas do botão "Colar imagem".
+  async function addPasted(blobs: Blob[]) {
+    setError(null);
+    for (const b of blobs) {
+      const d = new Date();
+      const p2 = (n: number) => String(n).padStart(2, '0');
+      const ext = (b.type.split('/')[1] || 'png').replace('jpeg', 'jpg');
+      const name = `captura-${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}.${ext}`;
+      try {
+        await addAttachment({ taskId, blob: b, mime: b.type, fileName: name });
+      } catch (err) {
+        setError(err instanceof Error ? err.message : String(err));
+      }
+    }
+  }
+
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      const imgs = Array.from(e.clipboardData?.items ?? [])
+        .filter((it) => it.kind === 'file' && it.type.startsWith('image/'))
+        .map((it) => it.getAsFile())
+        .filter((f): f is File => !!f);
+      if (imgs.length === 0) return; // texto colado em campos continua normal
+      e.preventDefault();
+      void addPasted(imgs);
+    };
+    document.addEventListener('paste', onPaste);
+    return () => document.removeEventListener('paste', onPaste);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [taskId]);
+
+  async function pasteFromButton() {
+    setError(null);
+    try {
+      const out: Blob[] = [];
+      for (const item of await navigator.clipboard.read()) {
+        const type = item.types.find((t) => t.startsWith('image/'));
+        if (type) out.push(await item.getType(type));
+      }
+      if (out.length === 0) setError('Não há imagem na área de transferência.');
+      else await addPasted(out);
+    } catch {
+      setError('Não consegui ler a área de transferência. Clique na tarefa e use Ctrl+V.');
+    }
+  }
+
   async function onPick(e: ChangeEvent<HTMLInputElement>) {
     const files = Array.from(e.target.files ?? []);
     e.target.value = ''; // permite escolher o mesmo arquivo de novo
@@ -129,11 +175,16 @@ export default function Attachments({ taskId }: { taskId: string }) {
           📄 PDF
           <input type="file" accept="application/pdf" multiple hidden onChange={onPick} />
         </label>
+        {!isNative && typeof navigator.clipboard?.read === 'function' && (
+          <button type="button" className="filebtn" onClick={pasteFromButton} title="Cola a imagem copiada (ou use Ctrl+V)">
+            📋 Colar imagem
+          </button>
+        )}
         <VoiceRecorder taskId={taskId} onError={setError} />
       </div>
       {error && <p className="error">{error}</p>}
       {notice && <p className="hint">{notice}</p>}
-      {items.length === 0 && <p className="hint">Nenhum anexo.</p>}
+      {items.length === 0 && <p className="hint">Nenhum anexo. Dica: copie uma imagem (ex.: captura de tela) e cole aqui com Ctrl+V.</p>}
       <ul className="att-list">
         {items.map((a) => (
           <li key={a.id}>

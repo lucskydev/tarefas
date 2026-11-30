@@ -204,8 +204,13 @@ export function startUploader(): () => void {
 
 // ---------- Abrir ----------
 export async function openAttachment(att: Pick<TskAttachment, 'id' | 'storage_path' | 'mime_type'>): Promise<string> {
+  return URL.createObjectURL(await getAttachmentBlob(att));
+}
+
+// Conteúdo do anexo: do cache local ou, se preciso, baixado do Storage (e guardado no cache).
+export async function getAttachmentBlob(att: Pick<TskAttachment, 'id' | 'storage_path' | 'mime_type'>): Promise<Blob> {
   const local = await getLocal(att.id);
-  if (local) return URL.createObjectURL(local.blob);
+  if (local) return local.blob;
 
   if (!att.storage_path) throw new Error('Anexo sem caminho de arquivo.');
   if (!navigator.onLine) throw new Error('Sem internet e este arquivo ainda não está salvo neste aparelho.');
@@ -219,7 +224,7 @@ export async function openAttachment(att: Pick<TskAttachment, 'id' | 'storage_pa
   const blob = await res.blob();
   // Guarda uma cópia para abrir offline da próxima vez.
   await putLocal({ id: att.id, path: att.storage_path, mime: att.mime_type ?? blob.type, blob, uploaded: true });
-  return URL.createObjectURL(blob);
+  return blob;
 }
 
 // ---------- Apagar ----------

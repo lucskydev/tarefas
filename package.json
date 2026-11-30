@@ -15,6 +15,7 @@
     "@powersync/react": "^2.2.1",
     "@powersync/web": "^2.7.0",
     "@supabase/supabase-js": "^2.119.2",
+    "fflate": "^0.8.3",
     "heic2any": "^0.0.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

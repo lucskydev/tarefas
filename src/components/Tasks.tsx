@@ -10,7 +10,11 @@ import {
 } from "../lib/tasks";
 
 // Sem maiúsculas e sem acentos, para "acao" achar "Ação".
-const norm = (x: string) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const norm = (x: string) =>
+  x
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
 
 type Row = TskTask & { id: string; att_count: number };
 
@@ -98,7 +102,11 @@ export default function Tasks({
   );
 
   const tasks = searching
-    ? allRows.filter((t) => norm(t.title ?? "").includes(query) || norm(t.description ?? "").includes(query))
+    ? allRows.filter(
+        (t) =>
+          norm(t.title ?? "").includes(query) ||
+          norm(t.description ?? "").includes(query),
+      )
     : allRows;
 
   return (
@@ -108,7 +116,11 @@ export default function Tasks({
           Resultados para “{search.trim()}”: {tasks.length}
         </p>
       )}
-      {tasks.length === 0 && <p className="empty">{searching ? "Nada encontrado." : "Nenhuma tarefa aqui."}</p>}
+      {tasks.length === 0 && (
+        <p className="empty">
+          {searching ? "Nada encontrado." : "Nenhuma tarefa aqui."}
+        </p>
+      )}
       <ul>
         {tasks.map((t) => (
           <li
@@ -130,15 +142,53 @@ export default function Tasks({
               />
             )}
             <div className="body">
-              <button
-                type="button"
-                className="title"
-                onClick={() => onOpen(t.id)}
-              >
-                {t.title}
-              </button>
-              {t.description?.split(/\r?\n/)[0].trim() && (
-                <div className="desc">{t.description.split(/\r?\n/)[0]}</div>
+              <div className="line1">
+                <button
+                  type="button"
+                  className="title"
+                  onClick={() => onOpen(t.id)}
+                >
+                  {t.title}
+                </button>
+                {/* Modo compacto (painel aberto): prazo ao lado do título e só o ícone de recorrência */}
+                {fmtDue(t) && (
+                  <span
+                    className={`due-inline ${isOverdue(t) ? "overdue" : ""}`}
+                  >
+                    {fmtDue(t)}
+                  </span>
+                )}
+                {t.recurrence && (
+                  <span
+                    className="rec-icon"
+                    title={`Recorrente (${t.recurrence})`}
+                  >
+                    🔁
+                  </span>
+                )}
+              </div>
+              {(t.description?.split(/\r?\n/)[0].trim() ||
+                t.att_count > 0 ||
+                t.link ||
+                t.latitude !== null) && (
+                <div className="line2">
+                  <span className="desc">
+                    {t.description?.split(/\r?\n/)[0].trim()
+                      ? t.description.split(/\r?\n/)[0]
+                      : ""}
+                  </span>
+                  <span className="icons">
+                    {t.link && <span title="Tem link">🔗</span>}
+                    {t.latitude !== null && t.longitude !== null && (
+                      <span title="Tem localização">📍</span>
+                    )}
+                    {t.att_count > 0 && (
+                      <span title={`${t.att_count} anexo(s)`}>
+                        📎{t.att_count > 1 ? t.att_count : ""}
+                      </span>
+                    )}
+                  </span>
+                </div>
               )}
               <div className="meta">
                 {fmtDue(t) && (
@@ -186,7 +236,12 @@ export default function Tasks({
               className="icon"
               title="Apagar"
               onClick={async () => {
-                if (!confirm("Mandar para a lixeira? Os anexos vão junto e podem ser restaurados.")) return;
+                if (
+                  !confirm(
+                    "Mandar para a lixeira? Os anexos vão junto e podem ser restaurados.",
+                  )
+                )
+                  return;
                 await deleteTask(t.id);
                 onDeleted(t.id);
               }}

@@ -168,7 +168,7 @@ export default function Attachments({ taskId }: { taskId: string }) {
       <legend>Anexos</legend>
       <div className="inline">
         <label className="filebtn">
-          🖼️ Foto
+          🖼️ Imagem
           <input type="file" accept="image/*" multiple hidden onChange={onPick} />
         </label>
         <label className="filebtn">

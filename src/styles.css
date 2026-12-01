@@ -233,3 +233,4 @@ fieldset.fields { gap: 8px; }
 .attachments .inline { gap: 6px; flex-wrap: wrap; }
 .attachments .filebtn, .attachments .inline > button:not(.icon) { padding: 4px 9px; font-size: .82rem; white-space: nowrap; }
 .attachments .filebtn { margin: 0; }
+.panel .attachments .inline > .filebtn { flex: 0 0 auto; width: auto; font-weight: 500; color: var(--text); font-size: .82rem; }

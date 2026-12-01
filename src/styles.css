@@ -211,7 +211,11 @@ fieldset.fields { gap: 8px; }
 .panel label { font-size: .72rem; gap: 2px; }
 .panel input, .panel select, .panel textarea { padding: 5px 8px; }
 .panel button.small { padding: 4px 10px; }
-.grid-meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 6px; }
+.grid-meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-end; }
+.grid-meta label { flex: 0 0 auto; }
+.grid-meta select { width: auto; max-width: 100%; }
+.grid-meta label:nth-child(2) { flex: 1 1 130px; min-width: 0; }
+.grid-meta label:nth-child(2) select { width: 100%; }
 .due-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .due-label { font-size: .72rem; color: var(--muted); margin-right: 2px; }
 .panel textarea.desc-area { width: 100%; height: 40vh; min-height: 140px; resize: vertical; line-height: 1.45; }

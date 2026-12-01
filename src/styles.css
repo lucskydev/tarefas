@@ -224,3 +224,12 @@ fieldset.fields { gap: 8px; }
 .link-row a { white-space: nowrap; padding-bottom: 6px; color: var(--accent); }
 .panel fieldset { padding: 6px 10px 8px; gap: 6px; }
 .panel .hint { margin: 0; }
+
+/* Rótulos em destaque em relação ao conteúdo; botões de anexo compactos numa linha só */
+.panel label { font-size: .78rem; font-weight: 600; color: color-mix(in srgb, var(--text) 72%, var(--muted)); }
+.panel label input, .panel label select, .panel label textarea { color: var(--text); font-weight: 400; font-size: .9rem; }
+.panel label.toggle { font-weight: 500; }
+.panel legend, .due-label { font-size: .78rem; font-weight: 600; color: color-mix(in srgb, var(--text) 72%, var(--muted)); }
+.attachments .inline { gap: 6px; flex-wrap: wrap; }
+.attachments .filebtn, .attachments .inline > button:not(.icon) { padding: 4px 9px; font-size: .82rem; white-space: nowrap; }
+.attachments .filebtn { margin: 0; }

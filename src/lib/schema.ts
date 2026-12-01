@@ -16,6 +16,7 @@ const tsk_folders = new Table(
   {
     parent_id: column.text,
     name: column.text,
+    kind: column.text, // 'tarefas' | 'notas'
     color: column.text,
     sort_order: column.integer,
     created_at: column.text,

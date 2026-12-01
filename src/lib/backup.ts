@@ -48,7 +48,7 @@ const fmtDate = (iso: string | null, withTime = false) =>
 
 export async function createBackup(onProgress: (p: BackupProgress) => void): Promise<BackupResult> {
   onProgress({ step: 'Lendo tarefas…', done: 0, total: 0 });
-  const folders = await db.getAll<Folder>(`SELECT * FROM tsk_folders ORDER BY sort_order, lower(name)`);
+  const folders = await db.getAll<Folder>(`SELECT * FROM tsk_folders ORDER BY (coalesce(kind, 'tarefas') = 'notas'), sort_order, lower(name)`);
   const tasks = await db.getAll<Task>(`SELECT * FROM tsk_tasks ORDER BY created_at`);
   const atts = await db.getAll<Att>(`SELECT * FROM tsk_attachments ORDER BY created_at`);
 

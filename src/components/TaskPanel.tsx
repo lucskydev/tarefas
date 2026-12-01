@@ -84,7 +84,7 @@ interface FormProps {
 
 function PanelForm({ task, draft, onClose, onDirtyChange }: FormProps) {
   const { data: folders } = useQuery<TskFolder & { id: string }>(
-    `SELECT * FROM tsk_folders WHERE deleted_at IS NULL ORDER BY sort_order, lower(name)`,
+    `SELECT * FROM tsk_folders WHERE deleted_at IS NULL ORDER BY (coalesce(kind, 'tarefas') = 'notas'), sort_order, lower(name)`,
   );
 
   const parts = isoToLocalParts(task?.due_at ?? null);
@@ -267,7 +267,7 @@ function PanelForm({ task, draft, onClose, onDirtyChange }: FormProps) {
                 <option value="">Sem pasta</option>
                 {folders.map((f) => (
                   <option key={f.id} value={f.id}>
-                    {f.name}
+                    {f.kind === "notas" ? "🗒️" : "☑️"} {f.name}
                   </option>
                 ))}
               </select>

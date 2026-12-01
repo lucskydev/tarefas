@@ -7,16 +7,18 @@ export type Recurrence = 'mensal' | 'semestral' | 'anual';
 
 const nowIso = () => new Date().toISOString();
 
-export async function createFolder(name: string) {
+export type FolderKind = 'tarefas' | 'notas';
+
+export async function createFolder(name: string, kind: FolderKind = 'tarefas') {
   await db.execute(
-    `INSERT INTO tsk_folders (id, name, sort_order, created_at, updated_at) VALUES (?, ?, 0, ?, ?)`,
-    [crypto.randomUUID(), name.trim(), nowIso(), nowIso()]
+    `INSERT INTO tsk_folders (id, name, kind, sort_order, created_at, updated_at) VALUES (?, ?, ?, 0, ?, ?)`,
+    [crypto.randomUUID(), name.trim(), kind, nowIso(), nowIso()]
   );
 }
 
-export async function renameFolder(id: string, name: string) {
+export async function renameFolder(id: string, name: string, kind: FolderKind) {
   if (!name.trim()) return;
-  await db.execute(`UPDATE tsk_folders SET name = ?, updated_at = ? WHERE id = ?`, [name.trim(), nowIso(), id]);
+  await db.execute(`UPDATE tsk_folders SET name = ?, kind = ?, updated_at = ? WHERE id = ?`, [name.trim(), kind, nowIso(), id]);
 }
 
 // Exclusão lógica: a pasta e as tarefas dela ficam com deleted_at preenchido.

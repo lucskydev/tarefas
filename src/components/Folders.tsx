@@ -1,7 +1,16 @@
 import { useState, type FormEvent } from "react";
 import { useQuery } from "@powersync/react";
 import type { TskFolder } from "../lib/schema";
-import { createFolder, deleteFolder, renameFolder } from "../lib/tasks";
+import {
+  createFolder,
+  deleteFolder,
+  renameFolder,
+  type FolderKind,
+} from "../lib/tasks";
+
+const KIND_ICON: Record<FolderKind, string> = { tarefas: "☑️", notas: "🗒️" };
+const kindOf = (k: string | null): FolderKind =>
+  k === "notas" ? "notas" : "tarefas";
 
 // Nome abreviado para o menu recolhido: os 4 primeiros caracteres.
 export function folderShortName(name: string | null): string {
@@ -37,17 +46,20 @@ export default function Folders({
               WHERE t.folder_id = f.id AND t.deleted_at IS NULL AND t.completed_at IS NULL AND coalesce(t.is_note, 0) = 0) AS pending
        FROM tsk_folders f
       WHERE f.deleted_at IS NULL
-      ORDER BY f.sort_order, lower(f.name)`,
+      ORDER BY (coalesce(f.kind, 'tarefas') = 'notas'), f.sort_order, lower(f.name)`,
   );
   const [name, setName] = useState("");
-  const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(
-    null,
-  );
+  const [newKind, setNewKind] = useState<FolderKind>("tarefas");
+  const [renaming, setRenaming] = useState<{
+    id: string;
+    name: string;
+    kind: FolderKind;
+  } | null>(null);
 
   async function add(e: FormEvent) {
     e.preventDefault();
     if (!name.trim()) return;
-    await createFolder(name);
+    await createFolder(name, newKind);
     setName("");
   }
 
@@ -55,7 +67,7 @@ export default function Folders({
     if (!renaming) return;
     const r = renaming;
     setRenaming(null);
-    if (r.name.trim()) await renameFolder(r.id, r.name);
+    if (r.name.trim()) await renameFolder(r.id, r.name, r.kind);
   }
 
   async function remove(id: string, folderName: string) {
@@ -118,7 +130,8 @@ export default function Folders({
             onClick={() => onSelect(f.id)}
             title={`${f.name ?? ""}${f.pending > 0 ? ` (${f.pending})` : ""}`}
           >
-            {folderShortName(f.name)}
+            <span>{KIND_ICON[kindOf(f.kind)]}</span>
+            <span>{folderShortName(f.name)}</span>
           </button>
         ))}
       </nav>
@@ -131,65 +144,96 @@ export default function Folders({
         className={selected === "next" ? "active" : ""}
         onClick={() => onSelect("next")}
       >
-        Próximas Tarefas
+        <span className="menu-ico">📅</span> Próximas Tarefas
       </button>
       <button
         className={selected === "all" ? "active" : ""}
         onClick={() => onSelect("all")}
       >
-        Todas as tarefas
+        <span className="menu-ico">📋</span> Todas as tarefas
       </button>
       <button
         className={selected === "none" ? "active" : ""}
         onClick={() => onSelect("none")}
       >
-        Sem pasta
+        <span className="menu-ico">○</span> Sem pasta
       </button>
       <button
         className={selected === "done" ? "active" : ""}
         onClick={() => onSelect("done")}
       >
-        Concluídas
+        <span className="menu-ico">✔</span> Concluídas
       </button>
       <button
         className={selected === "notes" ? "active" : ""}
         onClick={() => onSelect("notes")}
       >
-        Notas
+        <span className="menu-ico">📝</span> Notas
       </button>
       <button
         className={selected === "trash" ? "active" : ""}
         onClick={() => onSelect("trash")}
       >
-        Lixeira
+        <span className="menu-ico">🗑</span> Lixeira
       </button>
       <hr />
       {folders.map((f) =>
         renaming?.id === f.id ? (
-          <input
-            key={f.id}
-            autoFocus
-            value={renaming.name}
-            onChange={(e) => setRenaming({ id: f.id, name: e.target.value })}
-            onBlur={commitRename}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") commitRename();
-              if (e.key === "Escape") setRenaming(null);
-            }}
-            aria-label="Novo nome da pasta"
-          />
+          <div key={f.id} className="folder-edit">
+            <input
+              autoFocus
+              value={renaming.name}
+              onChange={(e) =>
+                setRenaming({ ...renaming, name: e.target.value })
+              }
+              onKeyDown={(e) => {
+                if (e.key === "Enter") commitRename();
+                if (e.key === "Escape") setRenaming(null);
+              }}
+              aria-label="Nome da pasta"
+            />
+            <select
+              value={renaming.kind}
+              onChange={(e) =>
+                setRenaming({ ...renaming, kind: e.target.value as FolderKind })
+              }
+              aria-label="Tipo da pasta"
+            >
+              <option value="tarefas">☑️ Tarefas</option>
+              <option value="notas">🗒️ Notas</option>
+            </select>
+            <div className="inline">
+              <button type="button" className="small" onClick={commitRename}>
+                OK
+              </button>
+              <button
+                type="button"
+                className="ghost small"
+                onClick={() => setRenaming(null)}
+              >
+                Cancelar
+              </button>
+            </div>
+          </div>
         ) : (
           <div
             key={f.id}
             className={`folder-row ${selected === f.id ? "active" : ""}`}
           >
             <button onClick={() => onSelect(f.id)}>
+              <span className="menu-ico">{KIND_ICON[kindOf(f.kind)]}</span>{" "}
               {f.name} {f.pending > 0 && <small>({f.pending})</small>}
             </button>
             <button
               className="icon"
               title="Renomear pasta"
-              onClick={() => setRenaming({ id: f.id, name: f.name ?? "" })}
+              onClick={() =>
+                setRenaming({
+                  id: f.id,
+                  name: f.name ?? "",
+                  kind: kindOf(f.kind),
+                })
+              }
             >
               ✎
             </button>
@@ -203,13 +247,23 @@ export default function Folders({
           </div>
         ),
       )}
-      <form onSubmit={add} className="inline">
+      <form onSubmit={add} className="folder-new">
         <input
           placeholder="Nova pasta"
           value={name}
           onChange={(e) => setName(e.target.value)}
         />
-        <button>+</button>
+        <div className="inline">
+          <select
+            value={newKind}
+            onChange={(e) => setNewKind(e.target.value as FolderKind)}
+            aria-label="Tipo da nova pasta"
+          >
+            <option value="tarefas">☑️ Pasta de tarefas</option>
+            <option value="notas">🗒️ Pasta de notas</option>
+          </select>
+          <button>+</button>
+        </div>
       </form>
     </nav>
   );

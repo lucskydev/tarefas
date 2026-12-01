@@ -17,7 +17,7 @@ interface BackupJson {
   anexos?: (Row & { arquivo_no_backup?: string | null })[];
 }
 
-const FOLDER_COLS = ['parent_id', 'name', 'color', 'sort_order', 'created_at', 'updated_at'];
+const FOLDER_COLS = ['parent_id', 'name', 'kind', 'color', 'sort_order', 'created_at', 'updated_at'];
 const TASK_COLS = [
   'folder_id', 'title', 'description', 'priority', 'due_at', 'due_has_time', 'is_note', 'due_tz', 'completed_at',
   'recurrence', 'series_id', 'link', 'latitude', 'longitude', 'location_label', 'created_at', 'updated_at',
@@ -161,6 +161,10 @@ export async function applyRestore(b: LoadedBackup, onProgress: (p: RestoreProgr
   const failedFiles: string[] = [];
 
   onProgress({ step: 'Restaurando pastas…', done: 0, total: 0 });
+  // Backups antigos não têm o tipo da pasta: assume 'tarefas'.
+  [...plan.folders.add, ...plan.folders.undelete].forEach((r) => {
+    r.kind = r.kind ?? 'tarefas';
+  });
   const foldersToAdd = parentsFirst(plan.folders.add);
   await db.writeTransaction(async (tx) => {
     for (const r of foldersToAdd) {

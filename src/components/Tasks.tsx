@@ -28,7 +28,7 @@ function fmtDue(t: Row): string | null {
     : d.toLocaleDateString("pt-BR");
 }
 
-// Situação do prazo. Sem hora, vale o dia inteiro: só está atrasada a partir do dia seguinte.
+// Situação do prazo, por data: hoje (qualquer hora) é "today"; só dias anteriores a hoje são "overdue".
 function dueState(t: Row): "overdue" | "today" | null {
   if (!t.due_at || t.completed_at) return null;
   const d = new Date(t.due_at);
@@ -36,10 +36,8 @@ function dueState(t: Row): "overdue" | "today" | null {
   startToday.setHours(0, 0, 0, 0);
   const startTomorrow = new Date(startToday);
   startTomorrow.setDate(startTomorrow.getDate() + 1);
-  if (t.due_has_time) {
-    if (d.getTime() < Date.now()) return "overdue";
-  } else if (d < startToday) return "overdue";
-  return d >= startToday && d < startTomorrow ? "today" : null;
+  if (d < startToday) return "overdue";
+  return d < startTomorrow ? "today" : null;
 }
 
 const isOverdue = (t: Row) => dueState(t) === "overdue";

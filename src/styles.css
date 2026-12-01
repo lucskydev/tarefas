@@ -55,19 +55,19 @@ label { display: grid; gap: 4px; font-size: .85rem; color: var(--muted); }
 header { display: flex; gap: 12px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--line); background: var(--card); }
 header .sync { margin-left: auto; }
 .layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 16px; padding: 16px; max-width: 1000px; margin: 0 auto; align-items: start; }
-.layout.collapsed { grid-template-columns: 64px minmax(0, 1fr); }
+.layout.collapsed { grid-template-columns: 74px minmax(0, 1fr); }
 .layout.with-panel { max-width: none; grid-template-columns: 240px minmax(0, 1fr) minmax(360px, 45%); }
-.layout.with-panel.collapsed { grid-template-columns: 64px minmax(0, 1fr) minmax(360px, 45%); }
+.layout.with-panel.collapsed { grid-template-columns: 74px minmax(0, 1fr) minmax(360px, 45%); }
 @media (max-width: 700px) {
   .layout, .layout.with-panel { grid-template-columns: minmax(0, 1fr); }
-  .layout.collapsed, .layout.with-panel.collapsed { grid-template-columns: 58px minmax(0, 1fr); }
+  .layout.collapsed, .layout.with-panel.collapsed { grid-template-columns: 70px minmax(0, 1fr); }
 }
 button.icon-btn { padding: 6px 10px; }
 header { flex-wrap: wrap; }
 .new-task-bar { display: flex; gap: 6px; flex: 1; min-width: 160px; max-width: 420px; }
 .new-task-bar input { flex: 1; min-width: 0; }
 .folders.mini { justify-items: center; }
-.folders.mini > button { width: 100%; min-width: 0; height: 36px; padding: 0 2px; text-align: center; font-weight: 600; font-size: .72rem; white-space: nowrap; overflow: hidden; }
+.folders.mini > button { display: flex; gap: 3px; align-items: center; justify-content: center; width: 100%; min-width: 0; height: 36px; padding: 0 2px; text-align: center; font-weight: 600; font-size: .72rem; white-space: nowrap; overflow: hidden; }
 .folders.mini hr { margin: 2px 0; }
 .task button.title { background: none; color: var(--text); padding: 0; text-align: left; font-weight: 600; border-radius: 4px; }
 .task button.title:hover { color: var(--accent); text-decoration: underline; }
@@ -199,3 +199,7 @@ ul { grid-template-columns: minmax(0, 1fr); }
 .task .due-inline, .task .rec-icon { display: inline; }
 .task .icons { display: flex; }
 .task .due-inline.due-today { color: var(--today); font-weight: 600; }
+
+.menu-ico { display: inline-block; width: 1.4em; text-align: center; }
+.folder-edit, .folder-new { display: grid; gap: 6px; }
+.folder-edit select, .folder-new select { min-width: 0; flex: 1; }

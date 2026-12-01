@@ -240,14 +240,7 @@ function PanelForm({ task, draft, onClose, onDirtyChange }: FormProps) {
               autoFocus
             />
           </label>
-          <label>
-            Descrição
-            <textarea
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-            />
-          </label>
-          <div className="inline">
+          <div className="grid-meta">
             <label>
               Tipo
               <select
@@ -303,70 +296,81 @@ function PanelForm({ task, draft, onClose, onDirtyChange }: FormProps) {
             )}
           </div>
           {!isNote && (
-            <div className="due">
-              <span className="hint">Prazo</span>
-              <div className="inline">
-                <button
-                  type="button"
-                  className={`ghost small ${dueDate === dayStr(0) ? "on" : ""}`}
-                  onClick={() => setDueDate(dayStr(0))}
-                >
-                  Hoje
-                </button>
-                <button
-                  type="button"
-                  className={`ghost small ${dueDate === dayStr(1) ? "on" : ""}`}
-                  onClick={() => setDueDate(dayStr(1))}
-                >
-                  Amanhã
-                </button>
-                <button
-                  type="button"
-                  className={`ghost small ${!dueDate ? "on" : ""}`}
-                  onClick={() => {
-                    setDueDate("");
-                    setHasTime(false);
-                  }}
-                >
-                  Sem prazo
-                </button>
-              </div>
-              <div className="inline">
-                <DateField value={dueDate} onChange={setDueDate} />
-                {dueDate && (
-                  <label className="toggle">
-                    <input
-                      type="checkbox"
-                      checked={hasTime}
-                      onChange={(e) => setHasTime(e.target.checked)}
-                    />{" "}
-                    Com hora
-                  </label>
-                )}
-                {dueDate && hasTime && (
+            <div className="due-row">
+              <span className="due-label">Prazo</span>
+              <button
+                type="button"
+                className={`ghost small ${dueDate === dayStr(0) ? "on" : ""}`}
+                onClick={() => setDueDate(dayStr(0))}
+              >
+                Hoje
+              </button>
+              <button
+                type="button"
+                className={`ghost small ${dueDate === dayStr(1) ? "on" : ""}`}
+                onClick={() => setDueDate(dayStr(1))}
+              >
+                Amanhã
+              </button>
+              <button
+                type="button"
+                className={`ghost small ${!dueDate ? "on" : ""}`}
+                onClick={() => {
+                  setDueDate("");
+                  setHasTime(false);
+                }}
+              >
+                Sem prazo
+              </button>
+              <DateField value={dueDate} onChange={setDueDate} />
+              {dueDate && (
+                <label className="toggle">
                   <input
-                    type="time"
-                    value={dueTime}
-                    onChange={(e) => setDueTime(e.target.value)}
-                  />
-                )}
-              </div>
+                    type="checkbox"
+                    checked={hasTime}
+                    onChange={(e) => setHasTime(e.target.checked)}
+                  />{" "}
+                  Hora
+                </label>
+              )}
+              {dueDate && hasTime && (
+                <input
+                  type="time"
+                  value={dueTime}
+                  onChange={(e) => setDueTime(e.target.value)}
+                />
+              )}
             </div>
           )}
-          <label>
-            Link
-            <input
-              type="url"
-              placeholder="https://…"
-              value={link}
-              onChange={(e) => setLink(e.target.value)}
+          <label className="desc-label">
+            Descrição
+            <textarea
+              className="desc-area"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
             />
           </label>
-          {link && (
-            <a href={link} target="_blank" rel="noreferrer noopener">
-              🔗 Abrir link
-            </a>
-          )}
+          <div className="link-row">
+            <label>
+              Link
+              <input
+                type="url"
+                placeholder="https://…"
+                value={link}
+                onChange={(e) => setLink(e.target.value)}
+              />
+            </label>
+            {link && (
+              <a
+                href={link}
+                target="_blank"
+                rel="noreferrer noopener"
+                title="Abrir link"
+              >
+                🔗 Abrir
+              </a>
+            )}
+          </div>
           <fieldset className="location">
             <legend>Localização</legend>
             {coords ? (

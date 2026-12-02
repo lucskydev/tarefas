@@ -1,5 +1,6 @@
 import { useQuery } from "@powersync/react";
 import type { TskTask } from "../lib/schema";
+import { dueInfo } from "../lib/due";
 import { isFolderId, type FolderSelection } from "./Folders";
 import {
   completeTask,
@@ -20,27 +21,7 @@ type Row = TskTask & { id: string; att_count: number };
 
 const PRIORITIES: Priority[] = ["alta", "normal", "baixa"];
 
-function fmtDue(t: Row): string | null {
-  if (!t.due_at) return null;
-  const d = new Date(t.due_at);
-  return t.due_has_time
-    ? d.toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })
-    : d.toLocaleDateString("pt-BR");
-}
-
-// Situação do prazo, por data: hoje (qualquer hora) é "today"; só dias anteriores a hoje são "overdue".
-function dueState(t: Row): "overdue" | "today" | null {
-  if (!t.due_at || t.completed_at) return null;
-  const d = new Date(t.due_at);
-  const startToday = new Date();
-  startToday.setHours(0, 0, 0, 0);
-  const startTomorrow = new Date(startToday);
-  startTomorrow.setDate(startTomorrow.getDate() + 1);
-  if (d < startToday) return "overdue";
-  return d < startTomorrow ? "today" : null;
-}
-
-const isOverdue = (t: Row) => dueState(t) === "overdue";
+const due = (t: Row) => dueInfo(t.due_at, t.due_has_time, !!t.completed_at);
 
 interface Props {
   folder: FolderSelection;
@@ -158,20 +139,20 @@ export default function Tasks({
                 >
                   {t.title}
                 </button>
-                {/* Modo compacto (painel aberto): prazo ao lado do título e só o ícone de recorrência */}
-                {fmtDue(t) && (
-                  <span
-                    className={`due-inline ${dueState(t) === "overdue" ? "overdue" : dueState(t) === "today" ? "due-today" : ""}`}
-                  >
-                    {fmtDue(t)}
-                  </span>
-                )}
+                {/* Prazo à direita do título; para tarefas recorrentes, o ícone vem antes da data */}
                 {t.recurrence && (
                   <span
                     className="rec-icon"
                     title={`Recorrente (${t.recurrence})`}
                   >
                     🔁
+                  </span>
+                )}
+                {due(t) && (
+                  <span
+                    className={`due-inline ${due(t)!.tone === "overdue" ? "overdue" : due(t)!.tone === "today" ? "due-today" : ""}`}
+                  >
+                    {due(t)!.text}
                   </span>
                 )}
               </div>
@@ -199,9 +180,9 @@ export default function Tasks({
                 </div>
               )}
               <div className="meta">
-                {fmtDue(t) && (
-                  <span className={isOverdue(t) ? "overdue" : ""}>
-                    ⏰ {fmtDue(t)}
+                {due(t) && (
+                  <span className={due(t)!.tone === "overdue" ? "overdue" : ""}>
+                    ⏰ {due(t)!.text}
                   </span>
                 )}
                 {t.recurrence && <span>🔁 {t.recurrence}</span>}

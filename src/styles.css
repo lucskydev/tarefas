@@ -55,12 +55,12 @@ label { display: grid; gap: 4px; font-size: .85rem; color: var(--muted); }
 header { display: flex; gap: 12px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--line); background: var(--card); }
 header .sync { margin-left: auto; }
 .layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 16px; padding: 16px; max-width: 1000px; margin: 0 auto; align-items: start; }
-.layout.collapsed { grid-template-columns: 74px minmax(0, 1fr); }
+.layout.collapsed { grid-template-columns: 64px minmax(0, 1fr); }
 .layout.with-panel { max-width: none; grid-template-columns: 240px minmax(0, 1fr) minmax(360px, 45%); }
-.layout.with-panel.collapsed { grid-template-columns: 74px minmax(0, 1fr) minmax(360px, 45%); }
+.layout.with-panel.collapsed { grid-template-columns: 64px minmax(0, 1fr) minmax(360px, 45%); }
 @media (max-width: 700px) {
   .layout, .layout.with-panel { grid-template-columns: minmax(0, 1fr); }
-  .layout.collapsed, .layout.with-panel.collapsed { grid-template-columns: 70px minmax(0, 1fr); }
+  .layout.collapsed, .layout.with-panel.collapsed { grid-template-columns: 60px minmax(0, 1fr); }
 }
 button.icon-btn { padding: 6px 10px; }
 header { flex-wrap: wrap; }
@@ -234,3 +234,5 @@ fieldset.fields { gap: 8px; }
 .attachments .filebtn, .attachments .inline > button:not(.icon) { padding: 4px 9px; font-size: .82rem; white-space: nowrap; }
 .attachments .filebtn { margin: 0; }
 .panel .attachments .inline > .filebtn { flex: 0 0 auto; width: auto; font-weight: 500; color: var(--text); font-size: .82rem; }
+.task .line1 { gap: 5px; }
+.folders.mini > button { font-size: .68rem; gap: 2px; padding: 0 1px; }

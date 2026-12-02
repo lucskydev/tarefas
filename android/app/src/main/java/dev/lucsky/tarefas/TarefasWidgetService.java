@@ -45,7 +45,10 @@ public class TarefasWidgetService extends RemoteViewsService {
                 String due = t.optString("due", "");
                 rv.setTextViewText(R.id.item_due, due);
                 rv.setViewVisibility(R.id.item_due, due.isEmpty() ? android.view.View.GONE : android.view.View.VISIBLE);
-                rv.setTextColor(R.id.item_due, t.optBoolean("overdue", false) ? 0xFFFF6B6B : 0xFFA8B0BF);
+                String tone = t.optString("tone", "normal");
+                // Atrasada: vermelho · hoje: azul · demais: cinza
+                int dueColor = "overdue".equals(tone) ? 0xFFFF6B6B : "today".equals(tone) ? 0xFF7AA2FF : 0xFFA8B0BF;
+                rv.setTextColor(R.id.item_due, dueColor);
                 // faixa de prioridade: alta = vermelho, baixa = cinza, normal = azul
                 String prio = t.optString("priority", "normal");
                 int color = "alta".equals(prio) ? 0xFFFF6B6B : "baixa".equals(prio) ? 0xFF7A8294 : 0xFF6F8CFF;

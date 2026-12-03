@@ -2,7 +2,7 @@
 // Só faz algo dentro do app Android; no navegador não tem efeito.
 import { Capacitor, registerPlugin } from "@capacitor/core";
 import { db } from "./powersync-db";
-import { dueInfo } from "./due";
+import { dueGroup, dueInfo } from "./due";
 
 interface WidgetBridge {
   setTasks(opts: { json: string }): Promise<void>;
@@ -58,11 +58,17 @@ export function startWidgetSync(): () => void {
             : r.recurrence
               ? "🔁"
               : "";
+          // Início de bloco (ontem / hoje / amanhã / outras / sem data): o widget dá um respiro maior.
+          const prev = i > 0 ? rows[i - 1] : null;
+          const block =
+            !!prev &&
+            dueGroup(dueInfo(prev.due_at, prev.due_has_time)) !== dueGroup(d);
           return {
             title: r.title,
             priority: r.priority ?? "normal",
             due,
             tone: d?.tone ?? "normal",
+            block,
           };
         }),
       );

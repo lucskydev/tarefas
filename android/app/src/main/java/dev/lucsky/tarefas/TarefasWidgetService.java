@@ -53,6 +53,10 @@ public class TarefasWidgetService extends RemoteViewsService {
                 String prio = t.optString("priority", "normal");
                 int color = "alta".equals(prio) ? 0xFFFF6B6B : "baixa".equals(prio) ? 0xFF7A8294 : 0xFF6F8CFF;
                 rv.setInt(R.id.item_bar, "setBackgroundColor", color);
+                // Espaço extra (pequeno) acima do primeiro item de cada bloco de prazo.
+                float d = ctx.getResources().getDisplayMetrics().density;
+                int top = Math.round((t.optBoolean("block", false) ? 11 : 5) * d);
+                rv.setViewPadding(R.id.item_root, Math.round(14 * d), top, Math.round(14 * d), Math.round(5 * d));
                 rv.setOnClickFillInIntent(R.id.item_root, new Intent());
             } catch (Exception ignored) {
             }

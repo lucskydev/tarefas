@@ -50,7 +50,7 @@ export function startWidgetSync(): () => void {
         [end.toISOString(), MAX_ITEMS],
       );
       const json = JSON.stringify(
-        rows.map((r) => {
+        rows.map((r, i) => {
           const d = dueInfo(r.due_at, r.due_has_time);
           // Recorrente: o ícone vem antes da data.
           const due = d

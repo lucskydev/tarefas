@@ -3,6 +3,7 @@ import { useQuery } from "@powersync/react";
 import type { TskFolder, TskTask } from "../lib/schema";
 import {
   createTask,
+  buildDueIso,
   isoToLocalParts,
   updateTask,
   type Priority,
@@ -87,7 +88,7 @@ function PanelForm({ task, draft, onClose, onDirtyChange }: FormProps) {
     `SELECT * FROM tsk_folders WHERE deleted_at IS NULL ORDER BY (coalesce(kind, 'tarefas') = 'notas'), sort_order, lower(name)`,
   );
 
-  const parts = isoToLocalParts(task?.due_at ?? null);
+  const parts = isoToLocalParts(task?.due_at ?? null, task?.due_has_time ?? 0);
   const [title, setTitle] = useState(task?.title ?? draft?.title ?? "");
   const [description, setDescription] = useState(task?.description ?? "");
   const [folderId, setFolderId] = useState<string>(
@@ -147,7 +148,7 @@ function PanelForm({ task, draft, onClose, onDirtyChange }: FormProps) {
     if (!title.trim()) return;
     const dueAt =
       !isNote && dueDate
-        ? new Date(`${dueDate}T${hasTime ? dueTime : "00:00"}`).toISOString()
+        ? buildDueIso(dueDate, hasTime ? dueTime : null)
         : null;
     const values = {
       title,

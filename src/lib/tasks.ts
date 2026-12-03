@@ -1,38 +1,48 @@
 // Operações de escrita. Tudo grava no banco LOCAL; o PowerSync envia depois.
-import { db } from './powersync-db';
-import type { TskTask } from './schema';
+import { db } from "./powersync-db";
+import type { TskTask } from "./schema";
 
-export type Priority = 'baixa' | 'normal' | 'alta';
-export type Recurrence = 'mensal' | 'semestral' | 'anual';
+export type Priority = "baixa" | "normal" | "alta";
+export type Recurrence = "mensal" | "semestral" | "anual";
 
+import { dueParts } from "./due";
 const nowIso = () => new Date().toISOString();
 
-export type FolderKind = 'tarefas' | 'notas';
+export type FolderKind = "tarefas" | "notas";
 
-export async function createFolder(name: string, kind: FolderKind = 'tarefas') {
+export async function createFolder(name: string, kind: FolderKind = "tarefas") {
   await db.execute(
     `INSERT INTO tsk_folders (id, name, kind, sort_order, created_at, updated_at) VALUES (?, ?, ?, 0, ?, ?)`,
-    [crypto.randomUUID(), name.trim(), kind, nowIso(), nowIso()]
+    [crypto.randomUUID(), name.trim(), kind, nowIso(), nowIso()],
   );
 }
 
 export async function renameFolder(id: string, name: string, kind: FolderKind) {
   if (!name.trim()) return;
-  await db.execute(`UPDATE tsk_folders SET name = ?, kind = ?, updated_at = ? WHERE id = ?`, [name.trim(), kind, nowIso(), id]);
+  await db.execute(
+    `UPDATE tsk_folders SET name = ?, kind = ?, updated_at = ? WHERE id = ?`,
+    [name.trim(), kind, nowIso(), id],
+  );
 }
 
 // Exclusão lógica: a pasta e as tarefas dela ficam com deleted_at preenchido.
 export async function deleteFolder(id: string) {
   const ts = nowIso();
   await db.writeTransaction(async (tx) => {
-    await tx.execute(`UPDATE tsk_tasks SET deleted_at = ?, updated_at = ? WHERE folder_id = ? AND deleted_at IS NULL`, [ts, ts, id]);
+    await tx.execute(
+      `UPDATE tsk_tasks SET deleted_at = ?, updated_at = ? WHERE folder_id = ? AND deleted_at IS NULL`,
+      [ts, ts, id],
+    );
     // Os anexos dessas tarefas vão para a lixeira junto (mesmo instante, para voltarem juntos).
     await tx.execute(
       `UPDATE tsk_attachments SET deleted_at = ?, updated_at = ?
         WHERE deleted_at IS NULL AND task_id IN (SELECT id FROM tsk_tasks WHERE folder_id = ? AND deleted_at = ?)`,
-      [ts, ts, id, ts]
+      [ts, ts, id, ts],
     );
-    await tx.execute(`UPDATE tsk_folders SET deleted_at = ?, updated_at = ? WHERE id = ?`, [ts, ts, id]);
+    await tx.execute(
+      `UPDATE tsk_folders SET deleted_at = ?, updated_at = ? WHERE id = ?`,
+      [ts, ts, id],
+    );
   });
 }
 
@@ -77,7 +87,7 @@ export async function createTask(t: NewTask): Promise<string> {
       t.isNote ? 1 : 0,
       ts,
       ts,
-    ]
+    ],
   );
   return id;
 }
@@ -87,23 +97,55 @@ export async function createTask(t: NewTask): Promise<string> {
 export async function deleteTask(id: string) {
   const ts = nowIso();
   await db.writeTransaction(async (tx) => {
-    await tx.execute(`UPDATE tsk_tasks SET deleted_at = ?, updated_at = ? WHERE id = ?`, [ts, ts, id]);
-    await tx.execute(`UPDATE tsk_attachments SET deleted_at = ?, updated_at = ? WHERE task_id = ? AND deleted_at IS NULL`, [ts, ts, id]);
+    await tx.execute(
+      `UPDATE tsk_tasks SET deleted_at = ?, updated_at = ? WHERE id = ?`,
+      [ts, ts, id],
+    );
+    await tx.execute(
+      `UPDATE tsk_attachments SET deleted_at = ?, updated_at = ? WHERE task_id = ? AND deleted_at IS NULL`,
+      [ts, ts, id],
+    );
   });
 }
 
 export async function setPriority(id: string, priority: Priority) {
-  await db.execute(`UPDATE tsk_tasks SET priority = ?, updated_at = ? WHERE id = ?`, [priority, nowIso(), id]);
+  await db.execute(
+    `UPDATE tsk_tasks SET priority = ?, updated_at = ? WHERE id = ?`,
+    [priority, nowIso(), id],
+  );
 }
 
 export async function reopenTask(id: string) {
-  await db.execute(`UPDATE tsk_tasks SET completed_at = NULL, updated_at = ? WHERE id = ?`, [nowIso(), id]);
+  await db.execute(
+    `UPDATE tsk_tasks SET completed_at = NULL, updated_at = ? WHERE id = ?`,
+    [nowIso(), id],
+  );
 }
 
-const MONTHS: Record<Recurrence, number> = { mensal: 1, semestral: 6, anual: 12 };
+const MONTHS: Record<Recurrence, number> = {
+  mensal: 1,
+  semestral: 6,
+  anual: 12,
+};
 
 // Soma meses preservando o dia quando possível (31 de jan + 1 mês = 28/29 de fev).
-export function addMonths(iso: string, months: number): string {
+export function addMonths(
+  iso: string,
+  months: number,
+  hasTime: number | null = 1,
+): string {
+  if (!hasTime) {
+    // Data de calendário: calcula em UTC para não deslocar o dia.
+    const u = new Date(iso);
+    const day = u.getUTCDate();
+    u.setUTCDate(1);
+    u.setUTCMonth(u.getUTCMonth() + months);
+    const lastDay = new Date(
+      Date.UTC(u.getUTCFullYear(), u.getUTCMonth() + 1, 0),
+    ).getUTCDate();
+    u.setUTCDate(Math.min(day, lastDay));
+    return u.toISOString();
+  }
   const d = new Date(iso);
   const day = d.getDate();
   d.setDate(1);
@@ -118,12 +160,15 @@ export function addMonths(iso: string, months: number): string {
 export async function completeTask(task: TskTask) {
   const ts = nowIso();
   await db.writeTransaction(async (tx) => {
-    await tx.execute(`UPDATE tsk_tasks SET completed_at = ?, updated_at = ? WHERE id = ?`, [ts, ts, task.id]);
+    await tx.execute(
+      `UPDATE tsk_tasks SET completed_at = ?, updated_at = ? WHERE id = ?`,
+      [ts, ts, task.id],
+    );
 
     const rec = task.recurrence as Recurrence | null;
     if (rec) {
       const base = task.due_at ?? ts;
-      const next = addMonths(base, MONTHS[rec]);
+      const next = addMonths(base, MONTHS[rec], task.due_has_time);
       await tx.execute(
         `INSERT INTO tsk_tasks
            (id, folder_id, title, description, priority, due_at, due_has_time, due_tz,
@@ -146,7 +191,7 @@ export async function completeTask(task: TskTask) {
           task.location_label,
           ts,
           ts,
-        ]
+        ],
       );
     }
   });
@@ -195,17 +240,25 @@ export async function updateTask(task: TskTask, e: TaskEdit) {
       e.isNote ? 1 : 0,
       nowIso(),
       task.id,
-    ]
+    ],
   );
 }
 
-// ISO UTC -> partes locais para preencher <input type="date"> e <input type="time">.
-export function isoToLocalParts(iso: string | null): { date: string; time: string } {
-  if (!iso) return { date: '', time: '09:00' };
-  const d = new Date(iso);
-  const p = (n: number) => String(n).padStart(2, '0');
-  return {
-    date: `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`,
-    time: `${p(d.getHours())}:${p(d.getMinutes())}`,
-  };
+// Prazo guardado -> partes para preencher o campo de data e o de hora.
+// Sem hora: data de calendário (partes UTC). Com hora: instante real, no fuso do aparelho.
+export function isoToLocalParts(
+  iso: string | null,
+  hasTime: number | null = 1,
+): { date: string; time: string } {
+  if (!iso) return { date: "", time: "09:00" };
+  const { y, m, d, hh, mm } = dueParts(iso, hasTime);
+  const p = (n: number) => String(n).padStart(2, "0");
+  return { date: `${y}-${p(m + 1)}-${p(d)}`, time: `${p(hh)}:${p(mm)}` };
+}
+
+// Monta o prazo a guardar. Sem hora: meia-noite UTC da data escolhida (não muda com o fuso).
+export function buildDueIso(date: string, time: string | null): string {
+  return time
+    ? new Date(`${date}T${time}`).toISOString()
+    : `${date}T00:00:00.000Z`;
 }

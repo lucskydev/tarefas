@@ -2,7 +2,7 @@
 // Só faz algo dentro do app Android; no navegador não tem efeito.
 import { Capacitor, registerPlugin } from "@capacitor/core";
 import { db } from "./powersync-db";
-import { dueGroup, dueInfo } from "./due";
+import { dueGroup, dueInfo, localDateStr } from "./due";
 
 interface WidgetBridge {
   setTasks(opts: { json: string }): Promise<void>;
@@ -43,11 +43,11 @@ export function startWidgetSync(): () => void {
       }>(
         `SELECT title, priority, due_at, due_has_time, recurrence FROM tsk_tasks
           WHERE deleted_at IS NULL AND completed_at IS NULL AND coalesce(is_note, 0) = 0
-            AND (due_at IS NULL OR due_at < ?)
+            AND (due_at IS NULL OR (coalesce(due_has_time, 0) = 0 AND date(due_at) <= ?) OR (due_has_time = 1 AND due_at < ?))
           ORDER BY (due_at IS NULL), due_at,
                    CASE priority WHEN 'alta' THEN 0 WHEN 'normal' THEN 1 ELSE 2 END, created_at
           LIMIT ?`,
-        [end.toISOString(), MAX_ITEMS],
+        [localDateStr(1), end.toISOString(), MAX_ITEMS],
       );
       const json = JSON.stringify(
         rows.map((r, i) => {

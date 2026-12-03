@@ -1,6 +1,6 @@
 import { useQuery } from "@powersync/react";
 import type { TskTask } from "../lib/schema";
-import { dueGroup, dueInfo } from "../lib/due";
+import { dueGroup, dueInfo, localDateStr } from "../lib/due";
 import { isFolderId, type FolderSelection } from "./Folders";
 import {
   completeTask,
@@ -63,11 +63,14 @@ export default function Tasks({
       params.push(folder);
     } else if (folder === "next") {
       // Vencidas, de hoje e de amanhã (por data); depois as sem data.
+      // Sem hora: compara a data de calendário (UTC). Com hora: compara o instante com o início de depois de amanhã.
       const end = new Date();
       end.setHours(0, 0, 0, 0);
-      end.setDate(end.getDate() + 2); // início de depois de amanhã (hora local)
-      where.push("(t.due_at IS NULL OR t.due_at < ?)");
-      params.push(end.toISOString());
+      end.setDate(end.getDate() + 2);
+      where.push(
+        "(t.due_at IS NULL OR (coalesce(t.due_has_time, 0) = 0 AND date(t.due_at) <= ?) OR (t.due_has_time = 1 AND t.due_at < ?))",
+      );
+      params.push(localDateStr(1), end.toISOString());
       order = `(t.due_at IS NULL), t.due_at,
                CASE t.priority WHEN 'alta' THEN 0 WHEN 'normal' THEN 1 ELSE 2 END, t.created_at`;
     }

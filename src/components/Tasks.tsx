@@ -1,6 +1,6 @@
 import { useQuery } from "@powersync/react";
 import type { TskTask } from "../lib/schema";
-import { dueInfo } from "../lib/due";
+import { dueGroup, dueInfo } from "../lib/due";
 import { isFolderId, type FolderSelection } from "./Folders";
 import {
   completeTask,
@@ -21,6 +21,7 @@ type Row = TskTask & { id: string; att_count: number };
 
 const PRIORITIES: Priority[] = ["alta", "normal", "baixa"];
 
+const blockOf = (t: Row) => dueGroup(due(t));
 const due = (t: Row) => dueInfo(t.due_at, t.due_has_time, !!t.completed_at);
 
 interface Props {
@@ -111,10 +112,18 @@ export default function Tasks({
         </p>
       )}
       <ul>
-        {tasks.map((t) => (
+        {tasks.map((t, i) => (
           <li
             key={t.id}
-            className={`task ${t.completed_at ? "done" : ""} prio-${t.priority} ${selectedId === t.id ? "selected" : ""}`}
+            className={`task ${t.completed_at ? "done" : ""} prio-${t.priority} ${selectedId === t.id ? "selected" : ""} ${
+              // Em "Próximas Tarefas" (ordenada por prazo): mais espaço entre ontem / hoje / amanhã / outras / sem data
+              folder === "next" &&
+              !searching &&
+              i > 0 &&
+              blockOf(tasks[i - 1]) !== blockOf(t)
+                ? "block-start"
+                : ""
+            }`}
           >
             {t.is_note ? (
               <span className="note-icon" title="Nota" aria-label="Nota">

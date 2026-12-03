@@ -236,3 +236,5 @@ fieldset.fields { gap: 8px; }
 .panel .attachments .inline > .filebtn { flex: 0 0 auto; width: auto; font-weight: 500; color: var(--text); font-size: .82rem; }
 .task .line1 { gap: 5px; }
 .folders.mini > button { font-size: .68rem; gap: 2px; padding: 0 1px; }
+
+.task.block-start { margin-top: 12px; }

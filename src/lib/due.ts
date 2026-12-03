@@ -6,6 +6,8 @@ export type DueTone = 'overdue' | 'today' | 'normal';
 export interface DueInfo {
   text: string;
   tone: DueTone;
+  /** dias em relação a hoje: -1 ontem, 0 hoje, 1 amanhã */
+  diff: number;
 }
 
 export function dueInfo(iso: string | null, hasTime: number | null, completed = false): DueInfo | null {
@@ -24,5 +26,11 @@ export function dueInfo(iso: string | null, hasTime: number | null, completed = 
   const time = hasTime ? `, ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` : '';
 
   const tone: DueTone = completed ? 'normal' : diff < 0 ? 'overdue' : diff === 0 ? 'today' : 'normal';
-  return { text: label + time, tone };
+  return { text: label + time, tone, diff };
+}
+
+// Bloco do prazo, para separar visualmente a lista: ontem, hoje, amanhã, outras datas e sem data.
+export function dueGroup(info: DueInfo | null): string {
+  if (!info) return 'sem-data';
+  return info.diff === -1 ? 'ontem' : info.diff === 0 ? 'hoje' : info.diff === 1 ? 'amanha' : 'outras';
 }

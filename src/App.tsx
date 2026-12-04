@@ -186,8 +186,14 @@ export default function App() {
         >
           {collapsed ? "☰" : "«"}
         </button>
-        <h1>Tarefas</h1>
-        <button onClick={startNewTask}>Novo</button>
+        <button
+          className="icon-btn"
+          onClick={startNewTask}
+          aria-label="Nova tarefa ou nota"
+          title="Nova tarefa ou nota"
+        >
+          ＋
+        </button>
         <input
           type="search"
           className="search-bar no-print"
@@ -220,8 +226,13 @@ export default function App() {
             ? "☀"
             : "☾"}
         </button>
-        <button className="ghost" onClick={logout}>
-          Sair
+        <button
+          className="ghost icon-btn"
+          onClick={logout}
+          aria-label="Sair"
+          title="Sair"
+        >
+          ⏻
         </button>
       </header>
       <div

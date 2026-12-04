@@ -7,6 +7,7 @@ export default function SyncStatus() {
   const status = useStatus();
   const [online, setOnline] = useState(navigator.onLine);
   const [pending, setPending] = useState(0);
+  const [open, setOpen] = useState(false);
 
   useEffect(() => {
     const on = () => setOnline(true);
@@ -29,14 +30,13 @@ export default function SyncStatus() {
     };
   }, [status]);
 
+  const busy =
+    status.dataFlowStatus.uploading || status.dataFlowStatus.downloading;
   let label = "Offline";
   let cls = "off";
   if (online && status.connected) {
-    label =
-      status.dataFlowStatus.uploading || status.dataFlowStatus.downloading
-        ? "Sincronizando…"
-        : "Sincronizado";
-    cls = "ok";
+    label = busy ? "Sincronizando…" : "Sincronizado";
+    cls = busy ? "wait" : "ok";
   } else if (online) {
     label = "Conectando…";
     cls = "wait";
@@ -45,33 +45,31 @@ export default function SyncStatus() {
   const err =
     status.dataFlowStatus.downloadError ?? status.dataFlowStatus.uploadError;
   const errText = err ? String((err as Error).message ?? err) : "";
+  if (errText) cls = "off";
 
+  // Só uma bolinha: verde = sincronizado, laranja = sincronizando, vermelho = erro/offline. O texto abre ao clicar.
   return (
-    <div
-      className={`sync ${cls}`}
-      title={
-        status.hasSynced
-          ? "Primeira sincronização concluída"
-          : "Aguardando a primeira sincronização"
-      }
-    >
-      <span className="dot" /> {label}
-      {pending > 0 && (
-        <span className="pending"> · {pending} pendente(s) de envio</span>
-      )}
-      {online && errText && (
-        <span
-          className="error"
-          style={{
-            fontSize: ".75rem",
-            maxWidth: 260,
-            overflowWrap: "anywhere",
-          }}
-        >
-          {" "}
-          · erro{status.dataFlowStatus.uploadError ? " de envio" : ""}:{" "}
-          {errText}
-        </span>
+    <div className="sync-wrap">
+      <button
+        type="button"
+        className={`ghost icon-btn sync ${cls}`}
+        onClick={() => setOpen((o) => !o)}
+        aria-label={label}
+        title={label}
+      >
+        <span className="dot" />
+      </button>
+      {open && (
+        <div className="sync-pop" role="status" onClick={() => setOpen(false)}>
+          <strong>{label}</strong>
+          {pending > 0 && <div>{pending} pendente(s) de envio</div>}
+          {errText && <div className="error">Erro: {errText}</div>}
+          <small>
+            {status.hasSynced
+              ? "Primeira sincronização concluída"
+              : "Aguardando a primeira sincronização"}
+          </small>
+        </div>
       )}
     </div>
   );

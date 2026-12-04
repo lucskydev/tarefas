@@ -1046,3 +1046,8 @@ button.icon-btn,
   color: var(--muted);
   font-size: 0.9rem;
 }
+.saved-msg {
+  color: var(--ok);
+  font-weight: 600;
+  white-space: nowrap;
+}

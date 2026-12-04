@@ -13,12 +13,15 @@ import {
   type Recurrence,
 } from "../lib/tasks";
 import { mapsUrl, parseCoords } from "../lib/files-utils";
-import { FOLDER_ICONS } from "./icons";
+import { FOLDER_ICONS, IcoCheck } from "./icons";
 import Attachments from "./Attachments";
 import DateField from "./DateField";
 import { IcoLink, IcoPin } from "./icons";
 
 type Row = TskTask & { id: string };
+
+// Tarefa nova: o painel é recriado após salvar; esta marca faz o aviso "salva" aparecer mesmo assim.
+let showSavedOnMount = false;
 
 // Data local (AAAA-MM-DD) de hoje + n dias, no formato do <input type="date">.
 function dayStr(offset: number): string {
@@ -129,6 +132,15 @@ function PanelForm({
   const [locLabel, setLocLabel] = useState("");
   const [locMsg, setLocMsg] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [savedMsg, setSavedMsg] = useState(showSavedOnMount);
+  useEffect(() => {
+    showSavedOnMount = false;
+  }, []);
+  useEffect(() => {
+    if (!savedMsg) return;
+    const t = setTimeout(() => setSavedMsg(false), 3000);
+    return () => clearTimeout(t);
+  }, [savedMsg]);
 
   // Há alterações não salvas? Compara o conteúdo atual com o último estado salvo.
   const snapshot = JSON.stringify([
@@ -197,6 +209,7 @@ function PanelForm({
         await updateTask(task, values);
         setLinks(allLinks);
         setNewLink("");
+        setSavedMsg(true);
         // O que acabou de ser salvo vira o novo ponto de comparação.
         setBaseline(
           JSON.stringify([
@@ -216,7 +229,9 @@ function PanelForm({
           ]),
         );
       } else {
-        onSaved(await createTask(values)); // passa a editar a tarefa recém-criada
+        const id = await createTask(values);
+        showSavedOnMount = true;
+        onSaved(id); // passa a editar a tarefa recém-criada
       }
     } finally {
       setSaving(false);
@@ -276,7 +291,13 @@ function PanelForm({
                 : "Nova tarefa"}
           </strong>
           <div className="inline">
-            {dirty && <small className="hint">alterado</small>}
+            {savedMsg && !dirty ? (
+              <small className="saved-msg" role="status">
+                {isNote ? "Nota salva" : "Tarefa salva"} <IcoCheck />
+              </small>
+            ) : (
+              dirty && <small className="hint">alterado</small>
+            )}
             <button type="submit" className="small" disabled={saving}>
               Salvar
             </button>

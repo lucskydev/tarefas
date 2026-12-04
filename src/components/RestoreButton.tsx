@@ -8,6 +8,7 @@ import {
   type RestoreProgress,
 } from "../lib/restore";
 import { uploadPending } from "../lib/files";
+import { IcoWait, IcoUpload } from "./icons";
 
 // Restaurar a partir de um backup .zip. Por enquanto só no site.
 export default function RestoreButton() {
@@ -65,9 +66,16 @@ export default function RestoreButton() {
         aria-label="Restaurar a partir de um backup"
         title="Restaurar a partir de um backup (.zip)"
       >
-        {busy
-          ? `⏳ ${progress && progress.total ? `${progress.done}/${progress.total}` : "…"}`
-          : "📥"}
+        {busy ? (
+          <>
+            <IcoWait />{" "}
+            {progress && progress.total
+              ? `${progress.done}/${progress.total}`
+              : "…"}
+          </>
+        ) : (
+          <IcoUpload />
+        )}
       </button>
     </>
   );

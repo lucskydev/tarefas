@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@powersync/react";
 import type { TskTask } from "../lib/schema";
 import { purgeTasks, restoreTask } from "../lib/trash";
+import { IcoNote, IcoClip } from "./icons";
 
 type Row = TskTask & { id: string; att_count: number };
 
@@ -56,7 +57,7 @@ export default function Trash() {
           <li key={t.id} className="task">
             <div className="body">
               <div className="title" style={{ fontWeight: 600 }}>
-                {t.is_note ? "📝 " : ""}
+                {t.is_note ? <IcoNote /> : null}
                 {t.title}
               </div>
               <div className="meta">
@@ -69,7 +70,11 @@ export default function Trash() {
                       })
                     : ""}
                 </span>
-                {t.att_count > 0 && <span>📎 {t.att_count}</span>}
+                {t.att_count > 0 && (
+                  <span>
+                    <IcoClip /> {t.att_count}
+                  </span>
+                )}
               </div>
               <div className="inline" style={{ marginTop: 6 }}>
                 <button

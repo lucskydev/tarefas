@@ -15,6 +15,7 @@ import {
 import { mapsUrl, parseCoords } from "../lib/files-utils";
 import Attachments from "./Attachments";
 import DateField from "./DateField";
+import { IcoLink, IcoPin } from "./icons";
 
 type Row = TskTask & { id: string };
 
@@ -310,7 +311,7 @@ function PanelForm({
                 <option value="">Sem pasta</option>
                 {folders.map((f) => (
                   <option key={f.id} value={f.id}>
-                    {f.kind === "notas" ? "🗒️" : "☑️"} {f.name}
+                    {f.name}
                   </option>
                 ))}
               </select>
@@ -410,7 +411,7 @@ function PanelForm({
                   rel="noreferrer noopener"
                   className="item-link"
                 >
-                  🔗 {l}
+                  <IcoLink /> {l}
                 </a>
                 <button
                   type="button"
@@ -454,7 +455,7 @@ function PanelForm({
                   rel="noreferrer noopener"
                   className="item-link"
                 >
-                  📍 {pl.label ? `${pl.label} · ` : ""}
+                  <IcoPin /> {pl.label ? `${pl.label} · ` : ""}
                   {pl.lat.toFixed(5)}, {pl.lon.toFixed(5)}
                 </a>
                 <button
@@ -477,7 +478,7 @@ function PanelForm({
                 className="ghost small"
                 onClick={useMyPosition}
               >
-                📍 Usar minha posição
+                <IcoPin /> Usar minha posição
               </button>
               <input
                 placeholder="ou cole: -23.5505, -46.6333"

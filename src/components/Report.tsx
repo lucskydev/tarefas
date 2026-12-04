@@ -13,6 +13,7 @@ import {
   type GroupMode,
   type ReportRow,
 } from "../lib/report";
+import { IcoRepeat } from "./icons";
 
 export default function Report() {
   const thisYear = new Date().getFullYear();
@@ -199,7 +200,12 @@ export default function Report() {
                     <td>{fmtDate(r.completed_at)}</td>
                     <td>
                       {r.title}
-                      {r.recurrence && <small> 🔁 {r.recurrence}</small>}
+                      {r.recurrence && (
+                        <small>
+                          {" "}
+                          <IcoRepeat /> {r.recurrence}
+                        </small>
+                      )}
                       {r.description && (
                         <div className="desc">{r.description}</div>
                       )}

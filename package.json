@@ -18,6 +18,7 @@
     "@supabase/supabase-js": "^2.119.2",
     "fflate": "^0.8.3",
     "heic2any": "^0.0.4",
+    "lucide-react": "^1.87.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

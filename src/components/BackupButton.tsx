@@ -5,6 +5,7 @@ import {
   downloadBackup,
   type BackupProgress,
 } from "../lib/backup";
+import { IcoWait, IcoSave } from "./icons";
 
 // Backup completo (.zip com tarefas, notas e anexos). Por enquanto só no site.
 export default function BackupButton() {
@@ -48,9 +49,16 @@ export default function BackupButton() {
       aria-label="Fazer backup completo"
       title="Backup completo (tarefas, notas e anexos)"
     >
-      {busy
-        ? `⏳ ${progress && progress.total ? `${progress.done}/${progress.total}` : "…"}`
-        : "💾"}
+      {busy ? (
+        <>
+          <IcoWait />{" "}
+          {progress && progress.total
+            ? `${progress.done}/${progress.total}`
+            : "…"}
+        </>
+      ) : (
+        <IcoSave />
+      )}
     </button>
   );
 }

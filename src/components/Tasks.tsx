@@ -11,6 +11,16 @@ import {
   setPriority,
   type Priority,
 } from "../lib/tasks";
+import {
+  IcoNote,
+  IcoRepeat,
+  IcoLink,
+  IcoPin,
+  IcoClip,
+  IcoClock,
+  IcoCheck,
+  IcoX,
+} from "./icons";
 
 // Sem maiúsculas e sem acentos, para "acao" achar "Ação".
 const norm = (x: string) =>
@@ -132,7 +142,7 @@ export default function Tasks({
           >
             {t.is_note ? (
               <span className="note-icon" title="Nota" aria-label="Nota">
-                📝
+                <IcoNote />
               </span>
             ) : (
               <input
@@ -159,7 +169,7 @@ export default function Tasks({
                     className="rec-icon"
                     title={`Recorrente (${t.recurrence})`}
                   >
-                    🔁
+                    <IcoRepeat />
                   </span>
                 )}
                 {due(t) && (
@@ -181,13 +191,20 @@ export default function Tasks({
                       : ""}
                   </span>
                   <span className="icons">
-                    {t.link && <span title="Tem link">🔗</span>}
+                    {t.link && (
+                      <span title="Tem link">
+                        <IcoLink />
+                      </span>
+                    )}
                     {t.latitude !== null && t.longitude !== null && (
-                      <span title="Tem localização">📍</span>
+                      <span title="Tem localização">
+                        <IcoPin />
+                      </span>
                     )}
                     {t.att_count > 0 && (
                       <span title={`${t.att_count} anexo(s)`}>
-                        📎{t.att_count > 1 ? t.att_count : ""}
+                        <IcoClip />
+                        {t.att_count > 1 ? t.att_count : ""}
                       </span>
                     )}
                   </span>
@@ -196,10 +213,14 @@ export default function Tasks({
               <div className="meta">
                 {due(t) && (
                   <span className={due(t)!.tone === "overdue" ? "overdue" : ""}>
-                    ⏰ {due(t)!.text}
+                    <IcoClock /> {due(t)!.text}
                   </span>
                 )}
-                {t.recurrence && <span>🔁 {t.recurrence}</span>}
+                {t.recurrence && (
+                  <span>
+                    <IcoRepeat /> {t.recurrence}
+                  </span>
+                )}
                 {parseLinks(t.link).map((l, i) => (
                   <a
                     key={`l${i}`}
@@ -207,7 +228,7 @@ export default function Tasks({
                     target="_blank"
                     rel="noreferrer noopener"
                   >
-                    🔗 link{i > 0 ? ` ${i + 1}` : ""}
+                    <IcoLink /> link{i > 0 ? ` ${i + 1}` : ""}
                   </a>
                 ))}
                 {parsePlaces(t).map((pl, i) => (
@@ -217,13 +238,18 @@ export default function Tasks({
                     target="_blank"
                     rel="noreferrer noopener"
                   >
-                    📍 {pl.label || "local"}
+                    <IcoPin /> {pl.label || "local"}
                   </a>
                 ))}
-                {t.att_count > 0 && <span>📎 {t.att_count}</span>}
+                {t.att_count > 0 && (
+                  <span>
+                    <IcoClip /> {t.att_count}
+                  </span>
+                )}
                 {t.completed_at && (
                   <span>
-                    ✔ {new Date(t.completed_at).toLocaleDateString("pt-BR")}
+                    <IcoCheck />{" "}
+                    {new Date(t.completed_at).toLocaleDateString("pt-BR")}
                   </span>
                 )}
               </div>
@@ -255,7 +281,7 @@ export default function Tasks({
                 onDeleted(t.id);
               }}
             >
-              ×
+              <IcoX />
             </button>
           </li>
         ))}

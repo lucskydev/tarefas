@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { IcoMinus } from "./icons";
 
 interface Props {
   url: string;
@@ -58,7 +59,7 @@ export default function PhotoViewer({
           onClick={() => zoomTo(scale - 0.5)}
           aria-label="Diminuir"
         >
-          −
+          <IcoMinus />
         </button>
         <button
           type="button"

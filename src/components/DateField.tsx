@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { IcoCalendar } from "./icons";
 
 // Campo de data no padrão brasileiro (dd/mm/aaaa). O valor de entrada/saída é AAAA-MM-DD ('' = sem data).
 // O <input type="date"> nativo segue o idioma do navegador e não dá para forçar o formato,
@@ -83,7 +84,7 @@ export default function DateField({
           }
         }}
       >
-        📅
+        <IcoCalendar />
       </button>
       <input
         ref={pickerRef}

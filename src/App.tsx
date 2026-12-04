@@ -16,6 +16,15 @@ import Report from "./components/Report";
 import { applyTheme, getTheme, type Theme } from "./lib/theme";
 import { clearWidget, startWidgetSync } from "./lib/widget-sync";
 import { clearLocalFiles, pendingFileIds, startUploader } from "./lib/files";
+import {
+  IcoMenu,
+  IcoCollapse,
+  IcoPlus,
+  IcoReport,
+  IcoSun,
+  IcoMoon,
+  IcoLogout,
+} from "./components/icons";
 
 const SESSION_CHECK_TIMEOUT_MS = 3000;
 const SIGNOUT_TIMEOUT_MS = 4000;
@@ -184,7 +193,7 @@ export default function App() {
           aria-label={collapsed ? "Mostrar pastas" : "Recolher pastas"}
           title={collapsed ? "Mostrar pastas" : "Recolher pastas"}
         >
-          {collapsed ? "☰" : "«"}
+          {collapsed ? <IcoMenu /> : <IcoCollapse />}
         </button>
         <button
           className="icon-btn"
@@ -192,7 +201,7 @@ export default function App() {
           aria-label="Nova tarefa ou nota"
           title="Nova tarefa ou nota"
         >
-          ＋
+          <IcoPlus />
         </button>
         <input
           type="search"
@@ -212,7 +221,7 @@ export default function App() {
           aria-label="Relatórios"
           title="Relatórios de tarefas concluídas"
         >
-          📊
+          <IcoReport />
         </button>
         <button
           className="ghost icon-btn"
@@ -222,9 +231,11 @@ export default function App() {
         >
           {document.documentElement.getAttribute("data-theme") === "dark" ||
           (theme === "auto" &&
-            window.matchMedia("(prefers-color-scheme: dark)").matches)
-            ? "☀"
-            : "☾"}
+            window.matchMedia("(prefers-color-scheme: dark)").matches) ? (
+            <IcoSun />
+          ) : (
+            <IcoMoon />
+          )}
         </button>
         <button
           className="ghost icon-btn"
@@ -232,7 +243,7 @@ export default function App() {
           aria-label="Sair"
           title="Sair"
         >
-          ⏻
+          <IcoLogout />
         </button>
       </header>
       <div

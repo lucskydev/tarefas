@@ -1007,3 +1007,19 @@ fieldset.fields {
     flex: 1 1 8em;
   }
 }
+
+/* Ícones SVG: alinhados ao texto e sem encolher */
+svg.lucide {
+  flex: 0 0 auto;
+  vertical-align: -3px;
+}
+button.icon-btn,
+.folders.mini button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.menu-ico {
+  display: inline-flex;
+  vertical-align: middle;
+}

@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type ReactNode,
+} from "react";
 import { useQuery } from "@powersync/react";
 import type { TskAttachment } from "../lib/schema";
 import {
@@ -21,14 +27,24 @@ import {
   formatBytes,
   formatDuration,
 } from "../lib/files-utils";
+import {
+  IcoImage,
+  IcoFile,
+  IcoMic,
+  IcoArchive,
+  IcoPaste,
+  IcoClip,
+  IcoX,
+  IcoStop,
+} from "./icons";
 
 type Row = TskAttachment & { id: string };
 
-const ICON: Record<string, string> = {
-  foto: "🖼️",
-  pdf: "📄",
-  audio: "🎙️",
-  arquivo: "🗜️",
+const ICON: Record<string, ReactNode> = {
+  foto: <IcoImage />,
+  pdf: <IcoFile />,
+  audio: <IcoMic />,
+  arquivo: <IcoArchive />,
 };
 const RECORDER_TYPES = [
   "audio/webm;codecs=opus",
@@ -224,7 +240,7 @@ export default function Attachments({ taskId }: { taskId: string }) {
       <legend>Anexos</legend>
       <div className="inline">
         <label className="filebtn">
-          🖼️ Imagem
+          <IcoImage /> Imagem
           <input
             type="file"
             accept="image/*"
@@ -234,7 +250,7 @@ export default function Attachments({ taskId }: { taskId: string }) {
           />
         </label>
         <label className="filebtn">
-          📄 PDF
+          <IcoFile /> PDF
           <input
             type="file"
             accept="application/pdf"
@@ -247,7 +263,7 @@ export default function Attachments({ taskId }: { taskId: string }) {
           className="filebtn"
           title="zip, 7z, rar, tar, tar.gz, tgz, bz2, xz…"
         >
-          🗜️ Compactado
+          <IcoArchive /> Compactado
           <input
             type="file"
             accept=".zip,.7z,.rar,.tar,.gz,.tgz,.bz2,.tbz2,.xz,.txz,.zst,application/zip,application/x-7z-compressed,application/gzip,application/x-tar"
@@ -263,7 +279,7 @@ export default function Attachments({ taskId }: { taskId: string }) {
             onClick={pasteFromButton}
             title="Cola a imagem copiada (ou use Ctrl+V)"
           >
-            📋 Colar imagem
+            <IcoPaste /> Colar imagem
           </button>
         )}
         <VoiceRecorder taskId={taskId} onError={setError} />
@@ -280,7 +296,7 @@ export default function Attachments({ taskId }: { taskId: string }) {
         {items.map((a) => (
           <li key={a.id}>
             <div className="inline">
-              <span>{ICON[a.kind ?? ""] ?? "📎"}</span>
+              <span>{ICON[a.kind ?? ""] ?? <IcoClip />}</span>
               <span className="att-name">{a.file_name}</span>
               <small>
                 {a.kind === "audio" && a.duration_seconds
@@ -311,7 +327,7 @@ export default function Attachments({ taskId }: { taskId: string }) {
                 title="Remover"
                 onClick={() => remove(a)}
               >
-                ×
+                <IcoX />
               </button>
             </div>
             {preview?.id === a.id && (
@@ -438,11 +454,11 @@ function VoiceRecorder({
 
   return recording ? (
     <button type="button" className="rec" onClick={stop}>
-      ⏹ Parar ({formatDuration(seconds)})
+      <IcoStop /> Parar ({formatDuration(seconds)})
     </button>
   ) : (
     <button type="button" className="ghost" onClick={start}>
-      🎙️ Gravar voz
+      <IcoMic /> Gravar voz
     </button>
   );
 }

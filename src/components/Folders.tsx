@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useState, type FormEvent } from "react";
 import { useQuery } from "@powersync/react";
 import type { TskFolder } from "../lib/schema";
@@ -7,8 +8,22 @@ import {
   renameFolder,
   type FolderKind,
 } from "../lib/tasks";
+import {
+  IcoNext,
+  IcoAll,
+  IcoNone,
+  IcoDone,
+  IcoNote,
+  IcoTrash,
+  IcoEdit,
+  IcoX,
+  IcoTaskFolder,
+} from "./icons";
 
-const KIND_ICON: Record<FolderKind, string> = { tarefas: "☑️", notas: "🗒️" };
+const KIND_ICON: Record<FolderKind, ReactNode> = {
+  tarefas: <IcoTaskFolder />,
+  notas: <IcoNote />,
+};
 const kindOf = (k: string | null): FolderKind =>
   k === "notas" ? "notas" : "tarefas";
 
@@ -85,42 +100,42 @@ export default function Folders({
           onClick={() => onSelect("next")}
           title="Próximas Tarefas"
         >
-          📅
+          <IcoNext />
         </button>
         <button
           className={selected === "all" ? "active" : ""}
           onClick={() => onSelect("all")}
           title="Todas as tarefas"
         >
-          📋
+          <IcoAll />
         </button>
         <button
           className={selected === "none" ? "active" : ""}
           onClick={() => onSelect("none")}
           title="Sem pasta"
         >
-          ○
+          <IcoNone />
         </button>
         <button
           className={selected === "done" ? "active" : ""}
           onClick={() => onSelect("done")}
           title="Concluídas"
         >
-          ✔
+          <IcoDone />
         </button>
         <button
           className={selected === "notes" ? "active" : ""}
           onClick={() => onSelect("notes")}
           title="Notas"
         >
-          📝
+          <IcoNote />
         </button>
         <button
           className={selected === "trash" ? "active" : ""}
           onClick={() => onSelect("trash")}
           title="Lixeira"
         >
-          🗑
+          <IcoTrash />
         </button>
         <hr />
         {folders.map((f) => (
@@ -144,37 +159,55 @@ export default function Folders({
         className={selected === "next" ? "active" : ""}
         onClick={() => onSelect("next")}
       >
-        <span className="menu-ico">📅</span> Próximas Tarefas
+        <span className="menu-ico">
+          <IcoNext />
+        </span>{" "}
+        Próximas Tarefas
       </button>
       <button
         className={selected === "all" ? "active" : ""}
         onClick={() => onSelect("all")}
       >
-        <span className="menu-ico">📋</span> Todas as tarefas
+        <span className="menu-ico">
+          <IcoAll />
+        </span>{" "}
+        Todas as tarefas
       </button>
       <button
         className={selected === "none" ? "active" : ""}
         onClick={() => onSelect("none")}
       >
-        <span className="menu-ico">○</span> Sem pasta
+        <span className="menu-ico">
+          <IcoNone />
+        </span>{" "}
+        Sem pasta
       </button>
       <button
         className={selected === "done" ? "active" : ""}
         onClick={() => onSelect("done")}
       >
-        <span className="menu-ico">✔</span> Concluídas
+        <span className="menu-ico">
+          <IcoDone />
+        </span>{" "}
+        Concluídas
       </button>
       <button
         className={selected === "notes" ? "active" : ""}
         onClick={() => onSelect("notes")}
       >
-        <span className="menu-ico">📝</span> Notas
+        <span className="menu-ico">
+          <IcoNote />
+        </span>{" "}
+        Notas
       </button>
       <button
         className={selected === "trash" ? "active" : ""}
         onClick={() => onSelect("trash")}
       >
-        <span className="menu-ico">🗑</span> Lixeira
+        <span className="menu-ico">
+          <IcoTrash />
+        </span>{" "}
+        Lixeira
       </button>
       <hr />
       {folders.map((f) =>
@@ -199,8 +232,8 @@ export default function Folders({
               }
               aria-label="Tipo da pasta"
             >
-              <option value="tarefas">☑️ Tarefas</option>
-              <option value="notas">🗒️ Notas</option>
+              <option value="tarefas">Tarefas</option>
+              <option value="notas">Notas</option>
             </select>
             <div className="inline">
               <button type="button" className="small" onClick={commitRename}>
@@ -235,14 +268,14 @@ export default function Folders({
                 })
               }
             >
-              ✎
+              <IcoEdit />
             </button>
             <button
               className="icon"
               title="Apagar pasta"
               onClick={() => remove(f.id, f.name ?? "")}
             >
-              ×
+              <IcoX />
             </button>
           </div>
         ),
@@ -259,8 +292,8 @@ export default function Folders({
             onChange={(e) => setNewKind(e.target.value as FolderKind)}
             aria-label="Tipo da nova pasta"
           >
-            <option value="tarefas">☑️ Pasta de tarefas</option>
-            <option value="notas">🗒️ Pasta de notas</option>
+            <option value="tarefas">Pasta de tarefas</option>
+            <option value="notas">Pasta de notas</option>
           </select>
           <button>+</button>
         </div>

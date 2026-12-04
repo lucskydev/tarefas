@@ -1,5 +1,7 @@
 import { useQuery } from "@powersync/react";
 import type { TskTask } from "../lib/schema";
+import { parseLinks, parsePlaces } from "../lib/tasks";
+import { mapsUrl } from "../lib/files-utils";
 import { dueGroup, dueInfo, localDateStr } from "../lib/due";
 import { isFolderId, type FolderSelection } from "./Folders";
 import {
@@ -198,20 +200,26 @@ export default function Tasks({
                   </span>
                 )}
                 {t.recurrence && <span>🔁 {t.recurrence}</span>}
-                {t.link && (
-                  <a href={t.link} target="_blank" rel="noreferrer noopener">
-                    🔗 link
-                  </a>
-                )}
-                {t.latitude !== null && t.longitude !== null && (
+                {parseLinks(t.link).map((l, i) => (
                   <a
-                    href={`https://www.google.com/maps?q=${t.latitude},${t.longitude}`}
+                    key={`l${i}`}
+                    href={l}
                     target="_blank"
                     rel="noreferrer noopener"
                   >
-                    📍 {t.location_label || "local"}
+                    🔗 link{i > 0 ? ` ${i + 1}` : ""}
                   </a>
-                )}
+                ))}
+                {parsePlaces(t).map((pl, i) => (
+                  <a
+                    key={`p${i}`}
+                    href={mapsUrl(pl.lat, pl.lon)}
+                    target="_blank"
+                    rel="noreferrer noopener"
+                  >
+                    📍 {pl.label || "local"}
+                  </a>
+                ))}
                 {t.att_count > 0 && <span>📎 {t.att_count}</span>}
                 {t.completed_at && (
                   <span>

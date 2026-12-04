@@ -5,7 +5,7 @@ export const MAX_BYTES = 25 * 1024 * 1024; // igual ao limite do bucket
 export const MAX_IMAGE_SIDE = 1600; // px: reduz foto antes de enviar (economiza o plano gratuito)
 export const MAX_AUDIO_SECONDS = 5 * 60;
 
-export type AttachmentKind = "foto" | "pdf" | "audio";
+export type AttachmentKind = "foto" | "pdf" | "audio" | "arquivo";
 
 // "audio/webm;codecs=opus" -> "audio/webm"
 export function baseMime(mime: string): string {
@@ -38,6 +38,26 @@ export function kindFromMime(mime: string): AttachmentKind | null {
   if (m === "application/pdf") return "pdf";
   if (m.startsWith("audio/")) return "audio";
   return null;
+}
+
+const ARCHIVE_RE =
+  /\.(zip|7z|rar|tar|gz|tgz|bz2|tbz2?|xz|txz|zst|lz|lzma|z|cab|iso)$/i;
+const ARCHIVE_MIMES = new Set([
+  "application/zip",
+  "application/x-zip-compressed",
+  "application/x-7z-compressed",
+  "application/vnd.rar",
+  "application/x-rar-compressed",
+  "application/x-tar",
+  "application/gzip",
+  "application/x-gzip",
+  "application/x-bzip2",
+  "application/x-xz",
+  "application/zstd",
+]);
+
+export function isArchive(mime: string, fileName: string): boolean {
+  return ARCHIVE_MIMES.has(baseMime(mime)) || ARCHIVE_RE.test(fileName);
 }
 
 // <user_id>/<task_id>/<attachment_id>.<ext>  — o primeiro nível é o que a política do Storage confere.

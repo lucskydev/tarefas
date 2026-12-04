@@ -42,6 +42,7 @@ const TASK_COLS = [
   "latitude",
   "longitude",
   "location_label",
+  "locations",
   "created_at",
   "updated_at",
 ];

@@ -43,6 +43,7 @@ const tsk_tasks = new Table(
     latitude: column.real,
     longitude: column.real,
     location_label: column.text,
+    locations: column.text, // JSON: [{lat, lon, label}]; a 1ª também fica em latitude/longitude/location_label
     created_at: column.text,
     updated_at: column.text,
     deleted_at: column.text,

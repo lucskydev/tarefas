@@ -13,6 +13,7 @@ import {
   MAX_IMAGE_SIDE,
   baseMime,
   kindFromMime,
+  isArchive,
   scaleDown,
   storagePath,
   formatBytes,
@@ -153,12 +154,17 @@ export async function addAttachment({
   fileName,
   durationSeconds,
 }: AddInput) {
-  const kind = kindFromMime(mime);
+  const archive = isArchive(mime, fileName);
+  const kind = archive ? "arquivo" : kindFromMime(mime);
   if (!kind)
-    throw new Error("Tipo de arquivo não suportado (use foto, PDF ou áudio).");
+    throw new Error(
+      "Tipo de arquivo não suportado (use imagem, PDF, áudio ou arquivo compactado).",
+    );
 
   let data = blob;
-  let finalMime = baseMime(mime);
+  let finalMime = archive
+    ? baseMime(mime) || "application/octet-stream"
+    : baseMime(mime);
   if (kind === "foto" && finalMime !== "image/gif") {
     data = await compressImage(blob);
     if (data !== blob && data.type !== finalMime)

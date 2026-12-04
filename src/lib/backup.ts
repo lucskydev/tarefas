@@ -6,6 +6,7 @@ import { Zip, ZipPassThrough, ZipDeflate, strToU8 } from "fflate";
 import { db } from "./powersync-db";
 import { getAttachmentBlob } from "./files";
 import { mapsUrl } from "./files-utils";
+import { parseLinks, parsePlaces } from "./tasks";
 import type { TskAttachment, TskFolder, TskTask } from "./schema";
 
 type Folder = TskFolder & { id: string };
@@ -218,11 +219,11 @@ function buildHtml(
     const lines: string[] = [];
     if (t.description)
       lines.push(`<div class="desc">${esc(t.description)}</div>`);
-    if (t.link)
-      lines.push(`<div>🔗 <a href="${esc(t.link)}">${esc(t.link)}</a></div>`);
-    if (t.latitude !== null && t.longitude !== null)
+    for (const l of parseLinks(t.link))
+      lines.push(`<div>🔗 <a href="${esc(l)}">${esc(l)}</a></div>`);
+    for (const pl of parsePlaces(t))
       lines.push(
-        `<div>📍 <a href="${esc(mapsUrl(t.latitude, t.longitude))}">${esc(t.location_label || `${t.latitude}, ${t.longitude}`)}</a> (${t.latitude}, ${t.longitude})</div>`,
+        `<div>📍 <a href="${esc(mapsUrl(pl.lat, pl.lon))}">${esc(pl.label || `${pl.lat}, ${pl.lon}`)}</a> (${pl.lat}, ${pl.lon})</div>`,
       );
     const files = atts.filter((a) => a.task_id === t.id && !a.deleted_at);
     for (const a of files) {

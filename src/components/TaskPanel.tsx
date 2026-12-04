@@ -5,7 +5,10 @@ import {
   createTask,
   buildDueIso,
   isoToLocalParts,
+  parseLinks,
+  parsePlaces,
   updateTask,
+  type Place,
   type Priority,
   type Recurrence,
 } from "../lib/tasks";
@@ -33,6 +36,7 @@ interface Props {
   taskId: string | null; // null = tarefa nova (ainda não gravada)
   draft: NewDraft | null;
   onClose: () => void;
+  onSaved: (id: string) => void; // tarefa nova gravada: o painel passa a editá-la
   onDirtyChange: (dirty: boolean) => void;
 }
 
@@ -41,6 +45,7 @@ export default function TaskPanel({
   taskId,
   draft,
   onClose,
+  onSaved,
   onDirtyChange,
 }: Props) {
   const { data } = useQuery<Row>(
@@ -71,6 +76,7 @@ export default function TaskPanel({
       task={task ?? null}
       draft={draft}
       onClose={onClose}
+      onSaved={onSaved}
       onDirtyChange={onDirtyChange}
     />
   );
@@ -80,10 +86,17 @@ interface FormProps {
   task: Row | null;
   draft: NewDraft | null;
   onClose: () => void;
+  onSaved: (id: string) => void;
   onDirtyChange: (dirty: boolean) => void;
 }
 
-function PanelForm({ task, draft, onClose, onDirtyChange }: FormProps) {
+function PanelForm({
+  task,
+  draft,
+  onClose,
+  onSaved,
+  onDirtyChange,
+}: FormProps) {
   const { data: folders } = useQuery<TskFolder & { id: string }>(
     `SELECT * FROM tsk_folders WHERE deleted_at IS NULL ORDER BY (coalesce(kind, 'tarefas') = 'notas'), sort_order, lower(name)`,
   );
@@ -106,15 +119,13 @@ function PanelForm({ task, draft, onClose, onDirtyChange }: FormProps) {
   const [recurrence, setRecurrence] = useState<Recurrence | "">(
     (task?.recurrence as Recurrence | null) ?? "",
   );
-  const [link, setLink] = useState(task?.link ?? "");
-  const [coords, setCoords] = useState<{ lat: number; lon: number } | null>(
-    task && task.latitude !== null && task.longitude !== null
-      ? { lat: task.latitude, lon: task.longitude }
-      : null,
-  );
+  const [links, setLinks] = useState<string[]>(parseLinks(task?.link));
+  const [newLink, setNewLink] = useState("");
+  const [places, setPlaces] = useState<Place[]>(task ? parsePlaces(task) : []);
   const [coordsText, setCoordsText] = useState("");
-  const [locLabel, setLocLabel] = useState(task?.location_label ?? "");
+  const [locLabel, setLocLabel] = useState("");
   const [locMsg, setLocMsg] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
 
   // Há alterações não salvas? Compara o conteúdo atual com o último estado salvo.
   const snapshot = JSON.stringify([
@@ -127,20 +138,28 @@ function PanelForm({ task, draft, onClose, onDirtyChange }: FormProps) {
     dueDate,
     dueTime,
     recurrence,
-    link,
-    coords,
-    locLabel,
+    links,
+    newLink,
+    places,
   ]);
-  const [baseline] = useState(snapshot);
+  const [baseline, setBaseline] = useState(snapshot);
   const dirty = snapshot !== baseline;
   useEffect(() => {
     onDirtyChange(dirty);
   }, [dirty, onDirtyChange]);
   useEffect(() => () => onDirtyChange(false), [onDirtyChange]);
 
-  function cancel() {
-    if (dirty && !confirm("Há alterações não salvas. Descartar?")) return;
+  function close() {
+    if (dirty && !confirm("Há alterações não salvas. Descartar as mudanças?"))
+      return;
     onClose();
+  }
+
+  function addLink() {
+    const v = newLink.trim();
+    if (!v) return;
+    if (!links.includes(v)) setLinks([...links, v]);
+    setNewLink("");
   }
 
   async function save(e: FormEvent) {
@@ -150,6 +169,11 @@ function PanelForm({ task, draft, onClose, onDirtyChange }: FormProps) {
       !isNote && dueDate
         ? buildDueIso(dueDate, hasTime ? dueTime : null)
         : null;
+    // Link digitado e ainda não adicionado entra junto.
+    const allLinks =
+      newLink.trim() && !links.includes(newLink.trim())
+        ? [...links, newLink.trim()]
+        : links;
     const values = {
       title,
       description,
@@ -158,18 +182,46 @@ function PanelForm({ task, draft, onClose, onDirtyChange }: FormProps) {
       dueAt,
       dueHasTime: !isNote && !!dueDate && hasTime,
       recurrence: isNote ? null : recurrence || null,
-      link,
-      latitude: coords?.lat ?? null,
-      longitude: coords?.lon ?? null,
-      locationLabel: locLabel,
+      link: allLinks.join("\n"),
+      places,
       isNote,
     };
-    if (task) {
-      await updateTask(task, values);
-    } else {
-      await createTask(values);
+    setSaving(true);
+    try {
+      if (task) {
+        await updateTask(task, values);
+        setLinks(allLinks);
+        setNewLink("");
+        // O que acabou de ser salvo vira o novo ponto de comparação.
+        setBaseline(
+          JSON.stringify([
+            title,
+            description,
+            folderId,
+            isNote,
+            priority,
+            hasTime,
+            dueDate,
+            dueTime,
+            recurrence,
+            allLinks,
+            "",
+            places,
+          ]),
+        );
+      } else {
+        onSaved(await createTask(values)); // passa a editar a tarefa recém-criada
+      }
+    } finally {
+      setSaving(false);
     }
-    onClose(); // salvar fecha o painel
+  }
+
+  function addPlace(lat: number, lon: number) {
+    setPlaces([...places, { lat, lon, label: locLabel.trim() }]);
+    setLocLabel("");
+    setCoordsText("");
+    setLocMsg(null);
   }
 
   function useMyPosition() {
@@ -180,13 +232,11 @@ function PanelForm({ task, draft, onClose, onDirtyChange }: FormProps) {
     }
     setLocMsg("Obtendo posição…");
     navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setCoords({
-          lat: Number(pos.coords.latitude.toFixed(6)),
-          lon: Number(pos.coords.longitude.toFixed(6)),
-        });
-        setLocMsg(null);
-      },
+      (pos) =>
+        addPlace(
+          Number(pos.coords.latitude.toFixed(6)),
+          Number(pos.coords.longitude.toFixed(6)),
+        ),
       (err) =>
         setLocMsg(
           err.code === err.PERMISSION_DENIED
@@ -203,9 +253,7 @@ function PanelForm({ task, draft, onClose, onDirtyChange }: FormProps) {
       setLocMsg("Coordenadas inválidas. Exemplo: -23.5505, -46.6333");
       return;
     }
-    setCoords(c);
-    setCoordsText("");
-    setLocMsg(null);
+    addPlace(c.lat, c.lon);
   }
 
   return (
@@ -222,11 +270,12 @@ function PanelForm({ task, draft, onClose, onDirtyChange }: FormProps) {
                 : "Nova tarefa"}
           </strong>
           <div className="inline">
-            <button type="submit" className="small">
+            {dirty && <small className="hint">alterado</small>}
+            <button type="submit" className="small" disabled={saving}>
               Salvar
             </button>
-            <button type="button" className="ghost small" onClick={cancel}>
-              Cancelar
+            <button type="button" className="ghost small" onClick={close}>
+              Fechar
             </button>
           </div>
         </div>
@@ -351,88 +400,106 @@ function PanelForm({ task, draft, onClose, onDirtyChange }: FormProps) {
               onChange={(e) => setDescription(e.target.value)}
             />
           </label>
-          <div className="link-row">
-            <label>
-              Link
-              <input
-                type="url"
-                placeholder="https://…"
-                value={link}
-                onChange={(e) => setLink(e.target.value)}
-              />
-            </label>
-            {link && (
-              <a
-                href={link}
-                target="_blank"
-                rel="noreferrer noopener"
-                title="Abrir link"
-              >
-                🔗 Abrir
-              </a>
-            )}
-          </div>
           <fieldset className="location">
-            <legend>Localização</legend>
-            {coords ? (
-              <div className="inline">
+            <legend>Links</legend>
+            {links.map((l, i) => (
+              <div className="inline" key={l}>
                 <a
-                  href={mapsUrl(coords.lat, coords.lon)}
+                  href={l}
                   target="_blank"
                   rel="noreferrer noopener"
+                  className="item-link"
                 >
-                  📍 {locLabel ? `${locLabel} · ` : ""}
-                  {coords.lat.toFixed(5)}, {coords.lon.toFixed(5)}
+                  🔗 {l}
                 </a>
                 <button
                   type="button"
                   className="ghost small"
-                  onClick={() => setCoords(null)}
+                  onClick={() => setLinks(links.filter((_, j) => j !== i))}
                 >
                   Remover
                 </button>
               </div>
-            ) : (
-              <p className="hint">Sem localização.</p>
-            )}
-            {
-              <>
-                <input
-                  placeholder="Nome do local (opcional)"
-                  value={locLabel}
-                  onChange={(e) => setLocLabel(e.target.value)}
-                />
-                <div className="inline">
-                  <button
-                    type="button"
-                    className="ghost"
-                    onClick={useMyPosition}
-                  >
-                    📍 Usar minha posição
-                  </button>
-                  <input
-                    placeholder="ou cole: -23.5505, -46.6333"
-                    value={coordsText}
-                    onChange={(e) => setCoordsText(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") {
-                        e.preventDefault();
-                        applyCoordsText();
-                      }
-                    }}
-                  />
-                  <button
-                    type="button"
-                    className="ghost small"
-                    onClick={applyCoordsText}
-                    disabled={!coordsText.trim()}
-                  >
-                    Aplicar
-                  </button>
-                </div>
-                {locMsg && <p className="hint">{locMsg}</p>}
-              </>
-            }
+            ))}
+            <div className="inline one-row">
+              <input
+                type="url"
+                placeholder="https://… (novo link)"
+                value={newLink}
+                onChange={(e) => setNewLink(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    addLink();
+                  }
+                }}
+              />
+              <button
+                type="button"
+                className="ghost small"
+                onClick={addLink}
+                disabled={!newLink.trim()}
+              >
+                Adicionar
+              </button>
+            </div>
+          </fieldset>
+          <fieldset className="location">
+            <legend>Localizações</legend>
+            {places.map((pl, i) => (
+              <div className="inline" key={i}>
+                <a
+                  href={mapsUrl(pl.lat, pl.lon)}
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  className="item-link"
+                >
+                  📍 {pl.label ? `${pl.label} · ` : ""}
+                  {pl.lat.toFixed(5)}, {pl.lon.toFixed(5)}
+                </a>
+                <button
+                  type="button"
+                  className="ghost small"
+                  onClick={() => setPlaces(places.filter((_, j) => j !== i))}
+                >
+                  Remover
+                </button>
+              </div>
+            ))}
+            <div className="inline one-row">
+              <input
+                placeholder="Nome do local"
+                value={locLabel}
+                onChange={(e) => setLocLabel(e.target.value)}
+              />
+              <button
+                type="button"
+                className="ghost small"
+                onClick={useMyPosition}
+              >
+                📍 Usar minha posição
+              </button>
+              <input
+                placeholder="ou cole: -23.5505, -46.6333"
+                value={coordsText}
+                onChange={(e) => setCoordsText(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    applyCoordsText();
+                  }
+                }}
+              />
+              <button
+                type="button"
+                className="ghost small"
+                onClick={applyCoordsText}
+                disabled={!coordsText.trim()}
+              >
+                Aplicar
+              </button>
+            </div>
+            {locMsg && <p className="hint">{locMsg}</p>}
           </fieldset>
         </fieldset>
 

@@ -8,6 +8,39 @@ export type Recurrence = "mensal" | "semestral" | "anual";
 import { dueParts } from "./due";
 const nowIso = () => new Date().toISOString();
 
+export interface Place {
+  lat: number;
+  lon: number;
+  label: string;
+}
+
+// Vários links ficam no mesmo campo, um por linha (tarefas antigas, com um link só, continuam válidas).
+export const parseLinks = (v: string | null | undefined): string[] =>
+  (v ?? "")
+    .split(/\r?\n/)
+    .map((x) => x.trim())
+    .filter(Boolean);
+
+// Várias localizações: JSON em `locations`; sem ele, usa a localização única antiga.
+export function parsePlaces(t: {
+  locations?: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  location_label: string | null;
+}): Place[] {
+  if (t.locations) {
+    try {
+      const a = JSON.parse(t.locations) as Place[];
+      if (Array.isArray(a)) return a;
+    } catch {
+      /* cai para a localização única */
+    }
+  }
+  return t.latitude !== null && t.longitude !== null
+    ? [{ lat: t.latitude, lon: t.longitude, label: t.location_label ?? "" }]
+    : [];
+}
+
 export type FolderKind = "tarefas" | "notas";
 
 export async function createFolder(name: string, kind: FolderKind = "tarefas") {
@@ -55,9 +88,7 @@ export interface NewTask {
   dueHasTime: boolean;
   recurrence: Recurrence | null;
   link: string;
-  latitude?: number | null;
-  longitude?: number | null;
-  locationLabel?: string;
+  places?: Place[];
   isNote?: boolean;
 }
 
@@ -67,8 +98,8 @@ export async function createTask(t: NewTask): Promise<string> {
   await db.execute(
     `INSERT INTO tsk_tasks
        (id, folder_id, title, description, priority, due_at, due_has_time, due_tz,
-        recurrence, series_id, link, latitude, longitude, location_label, is_note, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        recurrence, series_id, link, latitude, longitude, location_label, locations, is_note, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       id,
       t.folderId,
@@ -81,9 +112,10 @@ export async function createTask(t: NewTask): Promise<string> {
       t.recurrence,
       t.recurrence ? id : null, // a série começa na própria tarefa
       t.link.trim() || null,
-      t.latitude ?? null,
-      t.longitude ?? null,
-      t.latitude != null ? t.locationLabel?.trim() || null : null,
+      t.places?.[0]?.lat ?? null,
+      t.places?.[0]?.lon ?? null,
+      t.places?.[0]?.label.trim() || null,
+      t.places?.length ? JSON.stringify(t.places) : null,
       t.isNote ? 1 : 0,
       ts,
       ts,
@@ -172,8 +204,8 @@ export async function completeTask(task: TskTask) {
       await tx.execute(
         `INSERT INTO tsk_tasks
            (id, folder_id, title, description, priority, due_at, due_has_time, due_tz,
-            recurrence, series_id, link, latitude, longitude, location_label, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            recurrence, series_id, link, latitude, longitude, location_label, locations, is_note, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           crypto.randomUUID(),
           task.folder_id,
@@ -189,6 +221,8 @@ export async function completeTask(task: TskTask) {
           task.latitude,
           task.longitude,
           task.location_label,
+          task.locations,
+          task.is_note ?? 0,
           ts,
           ts,
         ],
@@ -208,9 +242,7 @@ export interface TaskEdit {
   dueHasTime: boolean;
   recurrence: Recurrence | null;
   link: string;
-  latitude: number | null;
-  longitude: number | null;
-  locationLabel: string;
+  places: Place[];
   isNote: boolean;
 }
 
@@ -221,7 +253,7 @@ export async function updateTask(task: TskTask, e: TaskEdit) {
     `UPDATE tsk_tasks
         SET title = ?, description = ?, folder_id = ?, priority = ?, due_at = ?,
             due_has_time = ?, due_tz = ?, recurrence = ?, series_id = ?, link = ?,
-            latitude = ?, longitude = ?, location_label = ?, is_note = ?, updated_at = ?
+            latitude = ?, longitude = ?, location_label = ?, locations = ?, is_note = ?, updated_at = ?
       WHERE id = ?`,
     [
       e.title.trim(),
@@ -234,9 +266,10 @@ export async function updateTask(task: TskTask, e: TaskEdit) {
       e.recurrence,
       seriesId,
       e.link.trim() || null,
-      e.latitude,
-      e.longitude,
-      e.latitude !== null ? e.locationLabel.trim() || null : null,
+      e.places[0]?.lat ?? null,
+      e.places[0]?.lon ?? null,
+      e.places[0]?.label.trim() || null,
+      e.places.length ? JSON.stringify(e.places) : null,
       e.isNote ? 1 : 0,
       nowIso(),
       task.id,

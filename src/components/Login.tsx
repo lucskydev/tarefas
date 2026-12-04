@@ -1,9 +1,9 @@
-import { useState, type FormEvent } from 'react';
-import { connector } from '../lib/powersync-db';
+import { useState, type FormEvent } from "react";
+import { connector } from "../lib/powersync-db";
 
 export default function Login() {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -11,7 +11,10 @@ export default function Login() {
     e.preventDefault();
     setBusy(true);
     setError(null);
-    const { error } = await connector.client.auth.signInWithPassword({ email, password });
+    const { error } = await connector.client.auth.signInWithPassword({
+      email,
+      password,
+    });
     if (error) setError(error.message);
     setBusy(false);
   }
@@ -22,15 +25,28 @@ export default function Login() {
         <h1>Tarefas</h1>
         <label>
           E-mail
-          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus />
+          <input
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+            autoFocus
+          />
         </label>
         <label>
           Senha
-          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+          <input
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+          />
         </label>
         {error && <p className="error">{error}</p>}
-        <button disabled={busy}>{busy ? 'Entrando…' : 'Entrar'}</button>
-        <p className="hint">O primeiro login precisa de internet. Depois o app abre offline.</p>
+        <button disabled={busy}>{busy ? "Entrando…" : "Entrar"}</button>
+        <p className="hint">
+          O primeiro login precisa de internet. Depois o app abre offline.
+        </p>
       </form>
     </main>
   );

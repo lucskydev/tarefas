@@ -134,7 +134,7 @@ export function buildCsv(rows: ReportRow[]): string {
         fmtDue(r.due_at, r.due_has_time),
         r.recurrence ?? "",
         r.description ?? "",
-        r.link ?? "",
+        (r.link ?? "").replace(/\r?\n/g, " | "),
       ]
         .map(csvCell)
         .join(";"),

@@ -1,4 +1,4 @@
-import { useRegisterSW } from 'virtual:pwa-register/react';
+import { useRegisterSW } from "virtual:pwa-register/react";
 
 const HOUR = 60 * 60 * 1000;
 
@@ -13,10 +13,11 @@ export default function UpdatePrompt() {
   } = useRegisterSW({
     onRegisteredSW(_url, registration) {
       // Procura versão nova de hora em hora enquanto o app ficar aberto.
-      if (registration) setInterval(() => void registration.update().catch(() => {}), HOUR);
+      if (registration)
+        setInterval(() => void registration.update().catch(() => {}), HOUR);
     },
     onRegisterError(error) {
-      console.error('Falha ao registrar o service worker', error);
+      console.error("Falha ao registrar o service worker", error);
     },
   });
 
@@ -29,10 +30,16 @@ export default function UpdatePrompt() {
 
   return (
     <div className="toast no-print" role="status">
-      <span>{needRefresh ? 'Nova versão disponível.' : 'Pronto para uso offline.'}</span>
-      {needRefresh && <button onClick={() => void updateServiceWorker(true)}>Atualizar</button>}
+      <span>
+        {needRefresh ? "Nova versão disponível." : "Pronto para uso offline."}
+      </span>
+      {needRefresh && (
+        <button onClick={() => void updateServiceWorker(true)}>
+          Atualizar
+        </button>
+      )}
       <button className="ghost small" onClick={close}>
-        {needRefresh ? 'Depois' : 'OK'}
+        {needRefresh ? "Depois" : "OK"}
       </button>
     </div>
   );

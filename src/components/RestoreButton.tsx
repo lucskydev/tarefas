@@ -1,7 +1,13 @@
-import { useRef, useState } from 'react';
-import { Capacitor } from '@capacitor/core';
-import { applyRestore, describePlan, loadBackup, planIsEmpty, type RestoreProgress } from '../lib/restore';
-import { uploadPending } from '../lib/files';
+import { useRef, useState } from "react";
+import { Capacitor } from "@capacitor/core";
+import {
+  applyRestore,
+  describePlan,
+  loadBackup,
+  planIsEmpty,
+  type RestoreProgress,
+} from "../lib/restore";
+import { uploadPending } from "../lib/files";
 
 // Restaurar a partir de um backup .zip. Por enquanto só no site.
 export default function RestoreButton() {
@@ -17,31 +23,41 @@ export default function RestoreButton() {
     try {
       const b = await loadBackup(file);
       if (planIsEmpty(b.plan)) {
-        alert('Nada a restaurar: tudo o que está neste backup já existe na conta.');
+        alert(
+          "Nada a restaurar: tudo o que está neste backup já existe na conta.",
+        );
         return;
       }
       const ok = confirm(
-        `Restaurar a partir de "${file.name}"?\n\n${describePlan(b.plan)}\n\nNada do que existe hoje será apagado ou alterado.`
+        `Restaurar a partir de "${file.name}"?\n\n${describePlan(b.plan)}\n\nNada do que existe hoje será apagado ou alterado.`,
       );
       if (!ok) return;
       const { failedFiles } = await applyRestore(b, setProgress);
       void uploadPending(); // sobe os anexos restaurados ao Storage
       alert(
-        'Restauração concluída. Os dados serão sincronizados com os outros aparelhos.' +
-          (failedFiles.length ? `\n\n${failedFiles.length} anexo(s) não puderam ser restaurados:\n${failedFiles.join('\n')}` : '')
+        "Restauração concluída. Os dados serão sincronizados com os outros aparelhos." +
+          (failedFiles.length
+            ? `\n\n${failedFiles.length} anexo(s) não puderam ser restaurados:\n${failedFiles.join("\n")}`
+            : ""),
       );
     } catch (e) {
       alert(`Não foi possível restaurar: ${(e as Error).message}`);
     } finally {
       setBusy(false);
       setProgress(null);
-      if (input.current) input.current.value = '';
+      if (input.current) input.current.value = "";
     }
   }
 
   return (
     <>
-      <input ref={input} type="file" accept=".zip,application/zip" hidden onChange={(e) => onPick(e.target.files?.[0])} />
+      <input
+        ref={input}
+        type="file"
+        accept=".zip,application/zip"
+        hidden
+        onChange={(e) => onPick(e.target.files?.[0])}
+      />
       <button
         className="ghost icon-btn no-print"
         onClick={() => input.current?.click()}
@@ -49,7 +65,9 @@ export default function RestoreButton() {
         aria-label="Restaurar a partir de um backup"
         title="Restaurar a partir de um backup (.zip)"
       >
-        {busy ? `⏳ ${progress && progress.total ? `${progress.done}/${progress.total}` : '…'}` : '📥'}
+        {busy
+          ? `⏳ ${progress && progress.total ? `${progress.done}/${progress.total}` : "…"}`
+          : "📥"}
       </button>
     </>
   );

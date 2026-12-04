@@ -22,7 +22,7 @@ export default defineConfig({
         lang: 'pt-BR',
         display: 'standalone',
         orientation: 'any',
-        theme_color: '#2f5bea',
+        theme_color: '#3b559e',
         background_color: '#f6f7f9',
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },

@@ -35,6 +35,7 @@ const TASK_COLS = [
   "due_at",
   "due_has_time",
   "is_note",
+  "icon",
   "due_tz",
   "completed_at",
   "recurrence",

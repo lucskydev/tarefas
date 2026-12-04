@@ -20,6 +20,7 @@ import {
   IcoClock,
   IcoCheck,
   IcoX,
+  FOLDER_ICONS,
 } from "./icons";
 
 // Sem maiúsculas e sem acentos, para "acao" achar "Ação".
@@ -62,7 +63,7 @@ export default function Tasks({
   const TASK = "coalesce(t.is_note, 0) = 0";
   if (folder === "notes") {
     where.push(NOTE);
-    order = "t.updated_at DESC";
+    order = "lower(t.title), t.title";
   } else if (folder === "done") {
     where.push("t.completed_at IS NOT NULL", TASK);
     order = "t.completed_at DESC";
@@ -142,7 +143,14 @@ export default function Tasks({
           >
             {t.is_note ? (
               <span className="note-icon" title="Nota" aria-label="Nota">
-                <IcoNote />
+                {t.icon && FOLDER_ICONS[t.icon] ? (
+                  (() => {
+                    const C = FOLDER_ICONS[t.icon!].Icon;
+                    return <C />;
+                  })()
+                ) : (
+                  <IcoNote />
+                )}
               </span>
             ) : (
               <input

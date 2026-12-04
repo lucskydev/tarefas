@@ -13,6 +13,7 @@ import {
   type Recurrence,
 } from "../lib/tasks";
 import { mapsUrl, parseCoords } from "../lib/files-utils";
+import { FOLDER_ICONS } from "./icons";
 import Attachments from "./Attachments";
 import DateField from "./DateField";
 import { IcoLink, IcoPin } from "./icons";
@@ -111,6 +112,7 @@ function PanelForm({
   const [isNote, setIsNote] = useState<boolean>(
     task ? !!task.is_note : !!draft?.isNote,
   );
+  const [icon, setIcon] = useState<string | null>(task?.icon ?? null);
   const [priority, setPriority] = useState<Priority>(
     (task?.priority as Priority) ?? "normal",
   );
@@ -134,6 +136,7 @@ function PanelForm({
     description,
     folderId,
     isNote,
+    icon,
     priority,
     hasTime,
     dueDate,
@@ -186,6 +189,7 @@ function PanelForm({
       link: allLinks.join("\n"),
       places,
       isNote,
+      icon,
     };
     setSaving(true);
     try {
@@ -200,6 +204,7 @@ function PanelForm({
             description,
             folderId,
             isNote,
+            icon,
             priority,
             hasTime,
             dueDate,
@@ -346,6 +351,42 @@ function PanelForm({
               </label>
             )}
           </div>
+          {isNote && (
+            <details className="note-icon-pick">
+              <summary>
+                Ícone da nota:{" "}
+                {icon && FOLDER_ICONS[icon]
+                  ? FOLDER_ICONS[icon].label
+                  : "padrão"}
+              </summary>
+              <div
+                className="icon-picker"
+                role="listbox"
+                aria-label="Ícone da nota"
+              >
+                <button
+                  type="button"
+                  className={`ghost small ${!icon ? "on" : ""}`}
+                  onClick={() => setIcon(null)}
+                >
+                  Padrão
+                </button>
+                {Object.entries(FOLDER_ICONS).map(([key, { label, Icon }]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    role="option"
+                    aria-selected={icon === key}
+                    className={`ghost icon-btn ${icon === key ? "on" : ""}`}
+                    title={label}
+                    onClick={() => setIcon(key)}
+                  >
+                    <Icon />
+                  </button>
+                ))}
+              </div>
+            </details>
+          )}
           {!isNote && (
             <div className="due-row">
               <span className="due-label">Prazo</span>

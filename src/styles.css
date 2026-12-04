@@ -1041,3 +1041,8 @@ button.icon-btn,
   color: #fff;
   border-color: var(--accent);
 }
+.note-icon-pick summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 0.9rem;
+}

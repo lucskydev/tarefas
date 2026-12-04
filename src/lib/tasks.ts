@@ -95,6 +95,7 @@ export interface NewTask {
   link: string;
   places?: Place[];
   isNote?: boolean;
+  icon?: string | null;
 }
 
 export async function createTask(t: NewTask): Promise<string> {
@@ -103,8 +104,8 @@ export async function createTask(t: NewTask): Promise<string> {
   await db.execute(
     `INSERT INTO tsk_tasks
        (id, folder_id, title, description, priority, due_at, due_has_time, due_tz,
-        recurrence, series_id, link, latitude, longitude, location_label, locations, is_note, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        recurrence, series_id, link, latitude, longitude, location_label, locations, is_note, icon, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       id,
       t.folderId,
@@ -122,6 +123,7 @@ export async function createTask(t: NewTask): Promise<string> {
       t.places?.[0]?.label.trim() || null,
       t.places?.length ? JSON.stringify(t.places) : null,
       t.isNote ? 1 : 0,
+      t.isNote ? (t.icon ?? null) : null,
       ts,
       ts,
     ],
@@ -249,6 +251,7 @@ export interface TaskEdit {
   link: string;
   places: Place[];
   isNote: boolean;
+  icon: string | null;
 }
 
 export async function updateTask(task: TskTask, e: TaskEdit) {
@@ -258,7 +261,7 @@ export async function updateTask(task: TskTask, e: TaskEdit) {
     `UPDATE tsk_tasks
         SET title = ?, description = ?, folder_id = ?, priority = ?, due_at = ?,
             due_has_time = ?, due_tz = ?, recurrence = ?, series_id = ?, link = ?,
-            latitude = ?, longitude = ?, location_label = ?, locations = ?, is_note = ?, updated_at = ?
+            latitude = ?, longitude = ?, location_label = ?, locations = ?, is_note = ?, icon = ?, updated_at = ?
       WHERE id = ?`,
     [
       e.title.trim(),
@@ -276,6 +279,7 @@ export async function updateTask(task: TskTask, e: TaskEdit) {
       e.places[0]?.label.trim() || null,
       e.places.length ? JSON.stringify(e.places) : null,
       e.isNote ? 1 : 0,
+      e.isNote ? e.icon : null,
       nowIso(),
       task.id,
     ],

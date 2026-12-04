@@ -18,11 +18,17 @@ import {
   IcoEdit,
   IcoX,
   IcoTaskFolder,
+  FOLDER_ICONS,
 } from "./icons";
 
 const KIND_ICON: Record<FolderKind, ReactNode> = {
   tarefas: <IcoTaskFolder />,
   notas: <IcoNote />,
+};
+// Ícone da pasta: o escolhido por você ou, sem escolha, o padrão do tipo (tarefas/notas).
+const folderIcon = (f: { icon: string | null; kind: string | null }) => {
+  const c = f.icon ? FOLDER_ICONS[f.icon] : undefined;
+  return c ? <c.Icon /> : KIND_ICON[kindOf(f.kind)];
 };
 const kindOf = (k: string | null): FolderKind =>
   k === "notas" ? "notas" : "tarefas";
@@ -69,6 +75,7 @@ export default function Folders({
     id: string;
     name: string;
     kind: FolderKind;
+    icon: string | null;
   } | null>(null);
 
   async function add(e: FormEvent) {
@@ -82,7 +89,7 @@ export default function Folders({
     if (!renaming) return;
     const r = renaming;
     setRenaming(null);
-    if (r.name.trim()) await renameFolder(r.id, r.name, r.kind);
+    if (r.name.trim()) await renameFolder(r.id, r.name, r.kind, r.icon);
   }
 
   async function remove(id: string, folderName: string) {
@@ -145,8 +152,8 @@ export default function Folders({
             onClick={() => onSelect(f.id)}
             title={`${f.name ?? ""}${f.pending > 0 ? ` (${f.pending})` : ""}`}
           >
-            <span>{KIND_ICON[kindOf(f.kind)]}</span>
-            <span>{folderShortName(f.name)}</span>
+            <span>{folderIcon(f)}</span>
+            {!f.icon && <span>{folderShortName(f.name)}</span>}
           </button>
         ))}
       </nav>
@@ -235,6 +242,33 @@ export default function Folders({
               <option value="tarefas">Tarefas</option>
               <option value="notas">Notas</option>
             </select>
+            <div
+              className="icon-picker"
+              role="listbox"
+              aria-label="Ícone da pasta"
+            >
+              <button
+                type="button"
+                className={`ghost small ${!renaming.icon ? "on" : ""}`}
+                onClick={() => setRenaming({ ...renaming, icon: null })}
+                title="Ícone padrão e as 4 letras iniciais"
+              >
+                Padrão
+              </button>
+              {Object.entries(FOLDER_ICONS).map(([key, { label, Icon }]) => (
+                <button
+                  key={key}
+                  type="button"
+                  role="option"
+                  aria-selected={renaming.icon === key}
+                  className={`ghost icon-btn ${renaming.icon === key ? "on" : ""}`}
+                  title={label}
+                  onClick={() => setRenaming({ ...renaming, icon: key })}
+                >
+                  <Icon />
+                </button>
+              ))}
+            </div>
             <div className="inline">
               <button type="button" className="small" onClick={commitRename}>
                 OK
@@ -254,8 +288,8 @@ export default function Folders({
             className={`folder-row ${selected === f.id ? "active" : ""}`}
           >
             <button onClick={() => onSelect(f.id)}>
-              <span className="menu-ico">{KIND_ICON[kindOf(f.kind)]}</span>{" "}
-              {f.name} {f.pending > 0 && <small>({f.pending})</small>}
+              <span className="menu-ico">{folderIcon(f)}</span> {f.name}{" "}
+              {f.pending > 0 && <small>({f.pending})</small>}
             </button>
             <button
               className="icon"
@@ -265,6 +299,7 @@ export default function Folders({
                   id: f.id,
                   name: f.name ?? "",
                   kind: kindOf(f.kind),
+                  icon: f.icon ?? null,
                 })
               }
             >

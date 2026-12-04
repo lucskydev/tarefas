@@ -50,11 +50,16 @@ export async function createFolder(name: string, kind: FolderKind = "tarefas") {
   );
 }
 
-export async function renameFolder(id: string, name: string, kind: FolderKind) {
+export async function renameFolder(
+  id: string,
+  name: string,
+  kind: FolderKind,
+  icon: string | null = null,
+) {
   if (!name.trim()) return;
   await db.execute(
-    `UPDATE tsk_folders SET name = ?, kind = ?, updated_at = ? WHERE id = ?`,
-    [name.trim(), kind, nowIso(), id],
+    `UPDATE tsk_folders SET name = ?, kind = ?, icon = ?, updated_at = ? WHERE id = ?`,
+    [name.trim(), kind, icon, nowIso(), id],
   );
 }
 

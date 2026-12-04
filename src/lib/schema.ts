@@ -18,6 +18,7 @@ const tsk_folders = new Table(
     name: column.text,
     kind: column.text, // 'tarefas' | 'notas'
     color: column.text,
+    icon: column.text, // chave do ícone escolhido (ver components/icons.tsx)
     sort_order: column.integer,
     created_at: column.text,
     updated_at: column.text,

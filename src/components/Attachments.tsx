@@ -307,13 +307,15 @@ export default function Attachments({ taskId }: { taskId: string }) {
               {pending.has(a.id) && (
                 <small className="pending-badge">aguardando envio</small>
               )}
-              <button
-                type="button"
-                className="ghost small"
-                onClick={() => toggle(a)}
-              >
-                {preview?.id === a.id ? "Fechar" : "Ver"}
-              </button>
+              {a.kind !== "arquivo" && (
+                <button
+                  type="button"
+                  className="ghost small"
+                  onClick={() => toggle(a)}
+                >
+                  {preview?.id === a.id ? "Fechar" : "Ver"}
+                </button>
+              )}
               <button
                 type="button"
                 className="ghost small"

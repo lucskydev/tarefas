@@ -171,10 +171,10 @@ header .sync-wrap {
 }
 .layout.with-panel {
   max-width: none;
-  grid-template-columns: 240px minmax(0, 1fr) minmax(360px, 45%);
+  grid-template-columns: 240px minmax(0, 1fr) minmax(420px, 50vw);
 }
 .layout.with-panel.collapsed {
-  grid-template-columns: 64px minmax(0, 1fr) minmax(360px, 45%);
+  grid-template-columns: 64px minmax(0, 1fr) minmax(420px, 50vw);
 }
 @media (max-width: 700px) {
   .layout,
@@ -904,8 +904,8 @@ fieldset.fields {
 }
 .panel textarea.desc-area {
   width: 100%;
-  height: 40vh;
-  min-height: 140px;
+  height: 22vh;
+  min-height: 90px;
   resize: vertical;
   line-height: 1.45;
 }
@@ -1127,4 +1127,36 @@ button.small {
 .panel label.title-row input {
   flex: 1;
   min-width: 0;
+}
+
+/* Alinhamento: tudo na janela de edição ocupa exatamente a mesma largura (esquerda e direita) */
+.panel form,
+.panel fieldset.fields {
+  width: 100%;
+  min-width: 0;
+}
+.panel form > *,
+.panel fieldset.fields > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.panel fieldset {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+}
+.panel fieldset.fields {
+  display: grid;
+}
+.grid-meta,
+.due-row,
+.panel .one-row {
+  width: 100%;
+}
+.panel .one-row input {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.panel .one-row input:first-child {
+  flex: 1 1 0;
 }

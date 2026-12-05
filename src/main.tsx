@@ -5,9 +5,9 @@ import { db } from "./lib/powersync-db";
 import App from "./App";
 import UpdatePrompt from "./components/UpdatePrompt";
 import "./styles.css";
-import { applyTheme, getTheme } from "./lib/theme";
+import { applySettings, getSettings } from "./lib/theme";
 
-applyTheme(getTheme());
+applySettings(getSettings(), false);
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

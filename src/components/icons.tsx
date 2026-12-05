@@ -157,3 +157,4 @@ export const FOLDER_ICONS: Record<
   etiqueta: { label: "Etiqueta", Icon: w(Tag) },
   bandeira: { label: "Bandeira", Icon: w(Flag) },
 };
+export const IcoSettings = w(Settings);

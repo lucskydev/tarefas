@@ -13,7 +13,7 @@ import SyncStatus from "./components/SyncStatus";
 import BackupButton from "./components/BackupButton";
 import RestoreButton from "./components/RestoreButton";
 import Report from "./components/Report";
-import { applyTheme, getTheme, type Theme } from "./lib/theme";
+import SettingsDialog from "./components/SettingsDialog";
 import { clearWidget, startWidgetSync } from "./lib/widget-sync";
 import { clearLocalFiles, pendingFileIds, startUploader } from "./lib/files";
 import {
@@ -21,8 +21,7 @@ import {
   IcoCollapse,
   IcoPlus,
   IcoReport,
-  IcoSun,
-  IcoMoon,
+  IcoSettings,
   IcoLogout,
 } from "./components/icons";
 
@@ -54,7 +53,7 @@ export default function App() {
   const [userId, setUserId] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   const [folder, setFolder] = useState<FolderSelection>("next");
-  const [theme, setTheme] = useState<Theme>(getTheme);
+  const [showSettings, setShowSettings] = useState(false);
   const [collapsed, setCollapsed] = useState<boolean>(() => {
     try {
       const v = localStorage.getItem("tsk-sidebar");
@@ -140,16 +139,6 @@ export default function App() {
     }
   }
 
-  function cycleTheme() {
-    const isDark =
-      document.documentElement.getAttribute("data-theme") === "dark" ||
-      (theme === "auto" &&
-        window.matchMedia("(prefers-color-scheme: dark)").matches);
-    const next: Theme = isDark ? "light" : "dark";
-    setTheme(next);
-    applyTheme(next);
-  }
-
   async function logout() {
     // Sair apaga os dados locais: avisa se ainda há alterações que não chegaram ao servidor.
     const { count } = await db.getUploadQueueStats();
@@ -230,17 +219,11 @@ export default function App() {
         </button>
         <button
           className="ghost icon-btn"
-          onClick={cycleTheme}
-          aria-label="Alternar tema claro/escuro"
-          title="Alternar tema claro/escuro"
+          onClick={() => setShowSettings(true)}
+          aria-label="Configurações"
+          title="Configurações de aparência"
         >
-          {document.documentElement.getAttribute("data-theme") === "dark" ||
-          (theme === "auto" &&
-            window.matchMedia("(prefers-color-scheme: dark)").matches) ? (
-            <IcoSun />
-          ) : (
-            <IcoMoon />
-          )}
+          <IcoSettings />
         </button>
         <button
           className="ghost icon-btn"
@@ -286,6 +269,9 @@ export default function App() {
           />
         )}
       </div>
+      {showSettings && (
+        <SettingsDialog onClose={() => setShowSettings(false)} />
+      )}
       {showReport && (
         <div className="overlay" onClick={() => setShowReport(false)}>
           <div

@@ -74,9 +74,14 @@ export default function App() {
     dirtyRef.current = d;
   }, []);
   // Antes de trocar/fechar o painel, confirma se há alterações não salvas.
-  const canLeavePanel = () =>
-    !dirtyRef.current ||
-    confirm("Há alterações não salvas na tarefa aberta. Descartar?");
+  // Sem alterações: o painel atual fecha e o novo abre. Com alterações: avisa e mantém o painel aberto até salvar.
+  const canLeavePanel = () => {
+    if (!dirtyRef.current) return true;
+    alert(
+      "Há alterações não salvas no item aberto. Clique em Salvar (ou em Fechar para descartar) antes de abrir outro.",
+    );
+    return false;
+  };
 
   // A sessão do Supabase fica guardada no navegador, então abre offline também.
   useEffect(() => {

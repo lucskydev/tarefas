@@ -57,7 +57,9 @@ export default function TaskPanel({
     `SELECT * FROM tsk_tasks WHERE id = ? AND deleted_at IS NULL`,
     [taskId ?? ""],
   );
-  const task = taskId ? data[0] : undefined;
+  // Ao trocar de tarefa, a consulta ainda pode devolver por um instante a linha da tarefa anterior:
+  // só vale a linha cujo id é o da tarefa pedida (senão o painel abria com o conteúdo antigo).
+  const task = taskId && data[0]?.id === taskId ? data[0] : undefined;
 
   if (taskId && !task) {
     return (

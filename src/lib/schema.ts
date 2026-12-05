@@ -36,6 +36,7 @@ const tsk_tasks = new Table(
     due_at: column.text,
     due_has_time: column.integer, // 0 ou 1
     is_note: column.integer, // 0 = tarefa, 1 = nota
+    is_event: column.integer, // 1 = evento (data e hora de início opcional; não se conclui)
     icon: column.text, // ícone escolhido para a nota (chave de FOLDER_ICONS)
     due_tz: column.text,
     completed_at: column.text,

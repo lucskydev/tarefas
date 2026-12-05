@@ -9,7 +9,7 @@ import {
   type Settings,
 } from "../lib/theme";
 
-type ColorKey = "accent" | "line" | "bg" | "card" | "field" | "text";
+type ColorKey = "accent" | "line" | "bg" | "card" | "field" | "event" | "text";
 const COLORS: { key: ColorKey; label: string; hint: string }[] = [
   {
     key: "accent",
@@ -31,6 +31,11 @@ const COLORS: { key: ColorKey; label: string; hint: string }[] = [
     key: "field",
     label: "Fundo dos campos",
     hint: "caixas de texto, seleção e marcação",
+  },
+  {
+    key: "event",
+    label: "Contorno dos eventos",
+    hint: "cor que circula cada evento na lista",
   },
   { key: "text", label: "Cor do texto", hint: "" },
 ];

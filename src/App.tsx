@@ -22,6 +22,8 @@ import {
   IcoPlus,
   IcoReport,
   IcoSettings,
+  IcoDone,
+  IcoTrash,
   IcoLogout,
 } from "./components/icons";
 
@@ -207,6 +209,28 @@ export default function App() {
           aria-label="Pesquisar em tarefas e notas"
         />
         <SyncStatus />
+        <button
+          className={`ghost icon-btn ${folder === "done" ? "on" : ""}`}
+          onClick={() => {
+            setFolder("done");
+            setSearch("");
+          }}
+          aria-label="Concluídas"
+          title="Concluídas"
+        >
+          <IcoDone />
+        </button>
+        <button
+          className={`ghost icon-btn ${folder === "trash" ? "on" : ""}`}
+          onClick={() => {
+            setFolder("trash");
+            setSearch("");
+          }}
+          aria-label="Lixeira"
+          title="Lixeira"
+        >
+          <IcoTrash />
+        </button>
         <BackupButton />
         <RestoreButton />
         <button

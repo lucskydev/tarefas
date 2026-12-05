@@ -2,7 +2,7 @@ import { useQuery } from "@powersync/react";
 import type { TskTask } from "../lib/schema";
 import { parseLinks, parsePlaces } from "../lib/tasks";
 import { mapsUrl } from "../lib/files-utils";
-import { dueGroup, dueInfo, localDateStr } from "../lib/due";
+import { dueGroup, dueInfo, dueParts, localDateStr } from "../lib/due";
 import { isFolderId, type FolderSelection } from "./Folders";
 import {
   completeTask,
@@ -21,6 +21,7 @@ import {
   IcoCheck,
   IcoX,
   FOLDER_ICONS,
+  IcoEvent,
 } from "./icons";
 
 // Sem maiúsculas e sem acentos, para "acao" achar "Ação".
@@ -58,32 +59,53 @@ export default function Tasks({
                CASE t.priority WHEN 'alta' THEN 0 WHEN 'normal' THEN 1 ELSE 2 END,
                (t.due_at IS NULL), t.due_at, t.created_at`;
 
-  // Notas só aparecem no item "Notas" e dentro das pastas; nunca nas listas de tarefas.
+  // Notas só aparecem no item "Notas" e dentro das pastas; eventos em Próximas, Todas, Eventos e nas pastas.
   const NOTE = "coalesce(t.is_note, 0) = 1";
-  const TASK = "coalesce(t.is_note, 0) = 0";
+  const EVENT = "coalesce(t.is_event, 0) = 1";
+  const TASK = "coalesce(t.is_note, 0) = 0 AND coalesce(t.is_event, 0) = 0";
+  const today = localDateStr(0);
+  const dayStart = new Date();
+  dayStart.setHours(0, 0, 0, 0);
+  // Evento a partir de hoje (sem hora: data de calendário; com hora: instante).
+  const EVENT_FROM_TODAY = `(${EVENT} AND t.due_at IS NOT NULL AND ((coalesce(t.due_has_time, 0) = 0 AND date(t.due_at) >= ?) OR (t.due_has_time = 1 AND t.due_at >= ?)))`;
   if (folder === "notes") {
     where.push(NOTE);
     order = "lower(t.title), t.title";
+  } else if (folder === "events") {
+    where.push(EVENT);
+    order = "(t.due_at IS NULL), t.due_at, t.created_at";
   } else if (folder === "done") {
     where.push("t.completed_at IS NOT NULL", TASK);
     order = "t.completed_at DESC";
   } else {
     where.push("t.completed_at IS NULL");
-    if (!isFolderId(folder)) where.push(TASK);
-    if (folder === "none") where.push("t.folder_id IS NULL");
-    else if (isFolderId(folder)) {
+    if (folder === "none") {
+      where.push(TASK, "t.folder_id IS NULL");
+    } else if (isFolderId(folder)) {
       where.push("t.folder_id = ?");
       params.push(folder);
+    } else if (folder === "all") {
+      where.push(`((${TASK}) OR ${EVENT_FROM_TODAY})`);
+      params.push(today, dayStart.toISOString());
     } else if (folder === "next") {
-      // Vencidas, de hoje e de amanhã (por data); depois as sem data.
+      // Tarefas: vencidas, de hoje e de amanhã (por data); depois as sem data. Eventos: hoje e amanhã.
       // Sem hora: compara a data de calendário (UTC). Com hora: compara o instante com o início de depois de amanhã.
       const end = new Date();
       end.setHours(0, 0, 0, 0);
       end.setDate(end.getDate() + 2);
       where.push(
-        "(t.due_at IS NULL OR (coalesce(t.due_has_time, 0) = 0 AND date(t.due_at) <= ?) OR (t.due_has_time = 1 AND t.due_at < ?))",
+        `((${TASK} AND (t.due_at IS NULL OR (coalesce(t.due_has_time, 0) = 0 AND date(t.due_at) <= ?) OR (t.due_has_time = 1 AND t.due_at < ?)))
+          OR (${EVENT_FROM_TODAY} AND ((coalesce(t.due_has_time, 0) = 0 AND date(t.due_at) <= ?) OR (t.due_has_time = 1 AND t.due_at < ?))))`,
       );
-      params.push(localDateStr(1), end.toISOString());
+      const endIso = end.toISOString();
+      params.push(
+        localDateStr(1),
+        endIso,
+        today,
+        dayStart.toISOString(),
+        localDateStr(1),
+        endIso,
+      );
       order = `(t.due_at IS NULL), t.due_at,
                CASE t.priority WHEN 'alta' THEN 0 WHEN 'normal' THEN 1 ELSE 2 END, t.created_at`;
     }
@@ -107,13 +129,44 @@ export default function Tasks({
     params,
   );
 
-  const tasks = searching
+  const filtered = searching
     ? allRows.filter(
         (t) =>
           norm(t.title ?? "").includes(query) ||
           norm(t.description ?? "").includes(query),
       )
     : allRows;
+
+  // Eventos vêm antes das tarefas: em "Próximas", dentro de cada dia; em "Todas", no topo.
+  const dayKey = (t: Row) => {
+    if (!t.due_at) return Number.MAX_SAFE_INTEGER;
+    const p = dueParts(t.due_at, t.due_has_time);
+    return p.y * 10000 + p.m * 100 + p.d;
+  };
+  const tasks =
+    searching || (folder !== "next" && folder !== "all")
+      ? filtered
+      : folder === "all"
+        ? [
+            ...filtered.filter((t) => t.is_event),
+            ...filtered.filter((t) => !t.is_event),
+          ]
+        : [...filtered].sort(
+            (a, b) =>
+              dayKey(a) - dayKey(b) ||
+              (b.is_event ? 1 : 0) - (a.is_event ? 1 : 0),
+          );
+
+  async function remove(t: Row) {
+    if (
+      !confirm(
+        "Mandar para a lixeira? Os anexos vão junto e podem ser restaurados.",
+      )
+    )
+      return;
+    await deleteTask(t.id);
+    onDeleted(t.id);
+  }
 
   return (
     <section className="tasks">
@@ -128,171 +181,202 @@ export default function Tasks({
         </p>
       )}
       <ul>
-        {tasks.map((t, i) => (
-          <li
-            key={t.id}
-            className={`task ${t.completed_at ? "done" : ""} prio-${t.priority} ${selectedId === t.id ? "selected" : ""} ${
-              // Em "Próximas Tarefas" (ordenada por prazo): mais espaço entre ontem / hoje / amanhã / outras / sem data
-              folder === "next" &&
-              !searching &&
-              i > 0 &&
-              blockOf(tasks[i - 1]) !== blockOf(t)
-                ? "block-start"
-                : ""
-            }`}
-          >
-            {t.is_note ? (
-              <span className="note-icon" title="Nota" aria-label="Nota">
-                {t.icon && FOLDER_ICONS[t.icon] ? (
-                  (() => {
-                    const C = FOLDER_ICONS[t.icon!].Icon;
-                    return <C />;
-                  })()
-                ) : (
-                  <IcoNote />
-                )}
-              </span>
-            ) : (
-              <input
-                type="checkbox"
-                checked={!!t.completed_at}
-                onChange={() =>
-                  t.completed_at ? reopenTask(t.id) : completeTask(t)
-                }
-                aria-label="Concluir"
-              />
-            )}
-            <div className="body">
-              <div className="line1">
-                <button
-                  type="button"
-                  className="title"
-                  onClick={() => onOpen(t.id)}
-                >
-                  {t.title}
-                </button>
-                {/* Prazo à direita do título; para tarefas recorrentes, o ícone vem antes da data */}
-                {t.recurrence && (
-                  <span
-                    className="rec-icon"
-                    title={`Recorrente (${t.recurrence})`}
-                  >
-                    <IcoRepeat />
-                  </span>
-                )}
-                {due(t) && (
-                  <span
-                    className={`due-inline ${due(t)!.tone === "overdue" ? "overdue" : due(t)!.tone === "today" ? "due-today" : ""}`}
-                  >
-                    {due(t)!.text}
-                  </span>
-                )}
-              </div>
-              {(t.description?.split(/\r?\n/)[0].trim() ||
-                t.att_count > 0 ||
-                t.link ||
-                t.latitude !== null) && (
-                <div className="line2">
-                  <span className="desc">
-                    {t.description?.split(/\r?\n/)[0].trim()
-                      ? t.description.split(/\r?\n/)[0]
-                      : ""}
-                  </span>
-                  <span className="icons">
-                    {t.link && (
-                      <span title="Tem link">
-                        <IcoLink />
-                      </span>
-                    )}
-                    {t.latitude !== null && t.longitude !== null && (
-                      <span title="Tem localização">
-                        <IcoPin />
-                      </span>
-                    )}
-                    {t.att_count > 0 && (
-                      <span title={`${t.att_count} anexo(s)`}>
-                        <IcoClip />
-                        {t.att_count > 1 ? t.att_count : ""}
-                      </span>
-                    )}
-                  </span>
-                </div>
-              )}
-              <div className="meta">
-                {due(t) && (
-                  <span className={due(t)!.tone === "overdue" ? "overdue" : ""}>
-                    <IcoClock /> {due(t)!.text}
-                  </span>
-                )}
-                {t.recurrence && (
-                  <span>
-                    <IcoRepeat /> {t.recurrence}
-                  </span>
-                )}
-                {parseLinks(t.link).map((l, i) => (
-                  <a
-                    key={`l${i}`}
-                    href={l}
-                    target="_blank"
-                    rel="noreferrer noopener"
-                  >
-                    <IcoLink /> link{i > 0 ? ` ${i + 1}` : ""}
-                  </a>
-                ))}
-                {parsePlaces(t).map((pl, i) => (
-                  <a
-                    key={`p${i}`}
-                    href={mapsUrl(pl.lat, pl.lon)}
-                    target="_blank"
-                    rel="noreferrer noopener"
-                  >
-                    <IcoPin /> {pl.label || "local"}
-                  </a>
-                ))}
-                {t.att_count > 0 && (
-                  <span>
-                    <IcoClip /> {t.att_count}
-                  </span>
-                )}
-                {t.completed_at && (
-                  <span>
-                    <IcoCheck />{" "}
-                    {new Date(t.completed_at).toLocaleDateString("pt-BR")}
-                  </span>
-                )}
-              </div>
-            </div>
-            {!t.is_note && (
-              <select
-                value={t.priority ?? "normal"}
-                onChange={(e) => setPriority(t.id, e.target.value as Priority)}
-                title="Prioridade"
-              >
-                {PRIORITIES.map((p) => (
-                  <option key={p} value={p}>
-                    {p}
-                  </option>
-                ))}
-              </select>
-            )}
-            <button
-              className="icon"
-              title="Apagar"
-              onClick={async () => {
-                if (
-                  !confirm(
-                    "Mandar para a lixeira? Os anexos vão junto e podem ser restaurados.",
-                  )
-                )
-                  return;
-                await deleteTask(t.id);
-                onDeleted(t.id);
-              }}
+        {tasks.map((t, i) =>
+          t.is_event ? (
+            <li
+              key={t.id}
+              className={`event ${selectedId === t.id ? "selected" : ""} ${
+                folder === "next" &&
+                !searching &&
+                i > 0 &&
+                blockOf(tasks[i - 1]) !== blockOf(t)
+                  ? "block-start"
+                  : ""
+              }`}
             >
-              <IcoX />
-            </button>
-          </li>
-        ))}
+              <IcoEvent />
+              <button
+                type="button"
+                className="title"
+                onClick={() => onOpen(t.id)}
+              >
+                {t.title}
+              </button>
+              {due(t) && <span className="ev-due">{due(t)!.text}</span>}
+              <button className="icon" title="Apagar" onClick={() => remove(t)}>
+                <IcoX />
+              </button>
+            </li>
+          ) : (
+            <li
+              key={t.id}
+              className={`task ${t.completed_at ? "done" : ""} prio-${t.priority} ${selectedId === t.id ? "selected" : ""} ${
+                // Em "Próximas Tarefas" (ordenada por prazo): mais espaço entre ontem / hoje / amanhã / outras / sem data
+                folder === "next" &&
+                !searching &&
+                i > 0 &&
+                blockOf(tasks[i - 1]) !== blockOf(t)
+                  ? "block-start"
+                  : ""
+              }`}
+            >
+              {t.is_note ? (
+                <span className="note-icon" title="Nota" aria-label="Nota">
+                  {t.icon && FOLDER_ICONS[t.icon] ? (
+                    (() => {
+                      const C = FOLDER_ICONS[t.icon!].Icon;
+                      return <C />;
+                    })()
+                  ) : (
+                    <IcoNote />
+                  )}
+                </span>
+              ) : (
+                <input
+                  type="checkbox"
+                  checked={!!t.completed_at}
+                  onChange={() =>
+                    t.completed_at ? reopenTask(t.id) : completeTask(t)
+                  }
+                  aria-label="Concluir"
+                />
+              )}
+              <div className="body">
+                <div className="line1">
+                  <button
+                    type="button"
+                    className="title"
+                    onClick={() => onOpen(t.id)}
+                  >
+                    {t.title}
+                  </button>
+                  {/* Prazo à direita do título; para tarefas recorrentes, o ícone vem antes da data */}
+                  {t.recurrence && (
+                    <span
+                      className="rec-icon"
+                      title={`Recorrente (${t.recurrence})`}
+                    >
+                      <IcoRepeat />
+                    </span>
+                  )}
+                  {due(t) && (
+                    <span
+                      className={`due-inline ${due(t)!.tone === "overdue" ? "overdue" : due(t)!.tone === "today" ? "due-today" : ""}`}
+                    >
+                      {due(t)!.text}
+                    </span>
+                  )}
+                </div>
+                {(t.description?.split(/\r?\n/)[0].trim() ||
+                  t.att_count > 0 ||
+                  t.link ||
+                  t.latitude !== null) && (
+                  <div className="line2">
+                    <span className="desc">
+                      {t.description?.split(/\r?\n/)[0].trim()
+                        ? t.description.split(/\r?\n/)[0]
+                        : ""}
+                    </span>
+                    <span className="icons">
+                      {t.link && (
+                        <span title="Tem link">
+                          <IcoLink />
+                        </span>
+                      )}
+                      {t.latitude !== null && t.longitude !== null && (
+                        <span title="Tem localização">
+                          <IcoPin />
+                        </span>
+                      )}
+                      {t.att_count > 0 && (
+                        <span title={`${t.att_count} anexo(s)`}>
+                          <IcoClip />
+                          {t.att_count > 1 ? t.att_count : ""}
+                        </span>
+                      )}
+                    </span>
+                  </div>
+                )}
+                <div className="meta">
+                  {due(t) && (
+                    <span
+                      className={due(t)!.tone === "overdue" ? "overdue" : ""}
+                    >
+                      <IcoClock /> {due(t)!.text}
+                    </span>
+                  )}
+                  {t.recurrence && (
+                    <span>
+                      <IcoRepeat /> {t.recurrence}
+                    </span>
+                  )}
+                  {parseLinks(t.link).map((l, i) => (
+                    <a
+                      key={`l${i}`}
+                      href={l}
+                      target="_blank"
+                      rel="noreferrer noopener"
+                    >
+                      <IcoLink /> link{i > 0 ? ` ${i + 1}` : ""}
+                    </a>
+                  ))}
+                  {parsePlaces(t).map((pl, i) => (
+                    <a
+                      key={`p${i}`}
+                      href={mapsUrl(pl.lat, pl.lon)}
+                      target="_blank"
+                      rel="noreferrer noopener"
+                    >
+                      <IcoPin /> {pl.label || "local"}
+                    </a>
+                  ))}
+                  {t.att_count > 0 && (
+                    <span>
+                      <IcoClip /> {t.att_count}
+                    </span>
+                  )}
+                  {t.completed_at && (
+                    <span>
+                      <IcoCheck />{" "}
+                      {new Date(t.completed_at).toLocaleDateString("pt-BR")}
+                    </span>
+                  )}
+                </div>
+              </div>
+              {!t.is_note && (
+                <select
+                  value={t.priority ?? "normal"}
+                  onChange={(e) =>
+                    setPriority(t.id, e.target.value as Priority)
+                  }
+                  title="Prioridade"
+                >
+                  {PRIORITIES.map((p) => (
+                    <option key={p} value={p}>
+                      {p}
+                    </option>
+                  ))}
+                </select>
+              )}
+              <button
+                className="icon"
+                title="Apagar"
+                onClick={async () => {
+                  if (
+                    !confirm(
+                      "Mandar para a lixeira? Os anexos vão junto e podem ser restaurados.",
+                    )
+                  )
+                    return;
+                  await deleteTask(t.id);
+                  onDeleted(t.id);
+                }}
+              >
+                <IcoX />
+              </button>
+            </li>
+          ),
+        )}
       </ul>
     </section>
   );

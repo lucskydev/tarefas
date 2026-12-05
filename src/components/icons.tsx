@@ -38,6 +38,7 @@ import {
   Wallet,
   Wrench,
   Archive,
+  CalendarDays,
   BarChart3,
   Calendar,
   CalendarClock,
@@ -158,3 +159,4 @@ export const FOLDER_ICONS: Record<
   bandeira: { label: "Bandeira", Icon: w(Flag) },
 };
 export const IcoSettings = w(Settings);
+export const IcoEvent = w(CalendarDays);

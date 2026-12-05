@@ -12,12 +12,11 @@ import {
   IcoNext,
   IcoAll,
   IcoNone,
-  IcoDone,
   IcoNote,
-  IcoTrash,
   IcoEdit,
   IcoX,
   IcoTaskFolder,
+  IcoEvent,
   FOLDER_ICONS,
 } from "./icons";
 
@@ -44,9 +43,9 @@ export function folderShortName(name: string | null): string {
 
 // 'next' = Próximas Tarefas, 'all' = todas pendentes, 'none' = sem pasta, 'done' = concluídas, senão o id da pasta
 export type FolderSelection =
-  "next" | "all" | "none" | "done" | "notes" | "trash" | string;
+  "next" | "all" | "none" | "done" | "notes" | "events" | "trash" | string;
 export const isFolderId = (s: FolderSelection) =>
-  !["next", "all", "none", "done", "notes", "trash"].includes(s);
+  !["next", "all", "none", "done", "notes", "events", "trash"].includes(s);
 
 interface Props {
   selected: FolderSelection;
@@ -124,11 +123,11 @@ export default function Folders({
           <IcoNone />
         </button>
         <button
-          className={selected === "done" ? "active" : ""}
-          onClick={() => onSelect("done")}
-          title="Concluídas"
+          className={selected === "events" ? "active" : ""}
+          onClick={() => onSelect("events")}
+          title="Eventos"
         >
-          <IcoDone />
+          <IcoEvent />
         </button>
         <button
           className={selected === "notes" ? "active" : ""}
@@ -136,13 +135,6 @@ export default function Folders({
           title="Notas"
         >
           <IcoNote />
-        </button>
-        <button
-          className={selected === "trash" ? "active" : ""}
-          onClick={() => onSelect("trash")}
-          title="Lixeira"
-        >
-          <IcoTrash />
         </button>
         <hr />
         {folders.map((f) => (
@@ -190,13 +182,13 @@ export default function Folders({
         Sem pasta
       </button>
       <button
-        className={selected === "done" ? "active" : ""}
-        onClick={() => onSelect("done")}
+        className={selected === "events" ? "active" : ""}
+        onClick={() => onSelect("events")}
       >
         <span className="menu-ico">
-          <IcoDone />
+          <IcoEvent />
         </span>{" "}
-        Concluídas
+        Eventos
       </button>
       <button
         className={selected === "notes" ? "active" : ""}
@@ -206,15 +198,6 @@ export default function Folders({
           <IcoNote />
         </span>{" "}
         Notas
-      </button>
-      <button
-        className={selected === "trash" ? "active" : ""}
-        onClick={() => onSelect("trash")}
-      >
-        <span className="menu-ico">
-          <IcoTrash />
-        </span>{" "}
-        Lixeira
       </button>
       <hr />
       {folders.map((f) =>

@@ -34,6 +34,7 @@ function dayStr(offset: number): string {
 export interface NewDraft {
   title: string;
   isNote?: boolean;
+  isEvent?: boolean;
   folderId: string | null;
 }
 
@@ -114,6 +115,9 @@ function PanelForm({
   const [folderId, setFolderId] = useState<string>(
     task ? (task.folder_id ?? "") : (draft?.folderId ?? ""),
   );
+  const [isEvent, setIsEvent] = useState<boolean>(
+    task ? !!task.is_event : !!draft?.isEvent,
+  );
   const [isNote, setIsNote] = useState<boolean>(
     task ? !!task.is_note : !!draft?.isNote,
   );
@@ -150,6 +154,7 @@ function PanelForm({
     description,
     folderId,
     isNote,
+    isEvent,
     icon,
     priority,
     hasTime,
@@ -183,6 +188,10 @@ function PanelForm({
   async function save(e: FormEvent) {
     e.preventDefault();
     if (!title.trim()) return;
+    if (isEvent && !dueDate) {
+      alert("Informe a data do evento.");
+      return;
+    }
     const dueAt =
       !isNote && dueDate
         ? buildDueIso(dueDate, hasTime ? dueTime : null)
@@ -196,13 +205,14 @@ function PanelForm({
       title,
       description,
       folderId: folderId || null,
-      priority,
+      priority: isEvent ? ("normal" as Priority) : priority,
       dueAt,
       dueHasTime: !isNote && !!dueDate && hasTime,
-      recurrence: isNote ? null : recurrence || null,
+      recurrence: isNote || isEvent ? null : recurrence || null,
       link: allLinks.join("\n"),
       places,
       isNote,
+      isEvent,
       icon,
     };
     setSaving(true);
@@ -219,6 +229,7 @@ function PanelForm({
             description,
             folderId,
             isNote,
+            isEvent,
             icon,
             priority,
             hasTime,
@@ -288,14 +299,23 @@ function PanelForm({
               ? task
                 ? "Nota"
                 : "Nova nota"
-              : task
-                ? "Tarefa"
-                : "Nova tarefa"}
+              : isEvent
+                ? task
+                  ? "Evento"
+                  : "Novo evento"
+                : task
+                  ? "Tarefa"
+                  : "Nova tarefa"}
           </strong>
           <div className="inline">
             {savedMsg && !dirty ? (
               <small className="saved-msg" role="status">
-                {isNote ? "Nota salva" : "Tarefa salva"} <IcoCheck />
+                {isNote
+                  ? "Nota salva"
+                  : isEvent
+                    ? "Evento salvo"
+                    : "Tarefa salva"}{" "}
+                <IcoCheck />
               </small>
             ) : (
               dirty && <small className="hint">alterado</small>
@@ -323,11 +343,15 @@ function PanelForm({
             <label>
               Tipo
               <select
-                value={isNote ? "nota" : "tarefa"}
-                onChange={(e) => setIsNote(e.target.value === "nota")}
+                value={isNote ? "nota" : isEvent ? "evento" : "tarefa"}
+                onChange={(e) => {
+                  setIsNote(e.target.value === "nota");
+                  setIsEvent(e.target.value === "evento");
+                }}
               >
                 <option value="tarefa">Tarefa</option>
                 <option value="nota">Nota</option>
+                <option value="evento">Evento</option>
               </select>
             </label>
             <label>
@@ -344,7 +368,7 @@ function PanelForm({
                 ))}
               </select>
             </label>
-            {!isNote && (
+            {!isNote && !isEvent && (
               <label>
                 Prioridade
                 <select
@@ -357,7 +381,7 @@ function PanelForm({
                 </select>
               </label>
             )}
-            {!isNote && (
+            {!isNote && !isEvent && (
               <label>
                 Recorrência
                 <select
@@ -412,7 +436,7 @@ function PanelForm({
           )}
           {!isNote && (
             <div className="due-row">
-              <span className="due-label">Prazo</span>
+              <span className="due-label">{isEvent ? "Data" : "Prazo"}</span>
               <button
                 type="button"
                 className={`ghost small ${dueDate === dayStr(0) ? "on" : ""}`}
@@ -427,16 +451,18 @@ function PanelForm({
               >
                 Amanhã
               </button>
-              <button
-                type="button"
-                className={`ghost small ${!dueDate ? "on" : ""}`}
-                onClick={() => {
-                  setDueDate("");
-                  setHasTime(false);
-                }}
-              >
-                Sem prazo
-              </button>
+              {!isEvent && (
+                <button
+                  type="button"
+                  className={`ghost small ${!dueDate ? "on" : ""}`}
+                  onClick={() => {
+                    setDueDate("");
+                    setHasTime(false);
+                  }}
+                >
+                  Sem prazo
+                </button>
+              )}
               <DateField value={dueDate} onChange={setDueDate} />
               {dueDate && (
                 <label className="toggle">

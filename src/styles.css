@@ -2,6 +2,7 @@
   --bg: #141414;
   --card: #232323;
   --field: #464646;
+  --event: #c9892b;
   --text: #ffffff;
   --muted: #98a2b3;
   --line: #505050;
@@ -1159,4 +1160,52 @@ button.small {
 }
 .panel .one-row input:first-child {
   flex: 1 1 0;
+}
+
+/* Eventos: linha baixa, circulada pela cor própria (personalizável em Configurações) */
+li.event {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 8px;
+  margin-top: 4px;
+  background: var(--card);
+  border: 1px solid var(--event);
+  border-radius: 8px;
+  min-height: 0;
+}
+li.event.selected {
+  box-shadow: 0 0 0 2px var(--event);
+}
+li.event > svg {
+  color: var(--event);
+}
+li.event button.title {
+  flex: 1;
+  min-width: 0;
+  height: auto;
+  padding: 2px 0;
+  background: none;
+  color: var(--text);
+  text-align: left;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+li.event button.title:hover {
+  color: var(--event);
+  text-decoration: underline;
+}
+li.event .ev-due {
+  color: var(--muted);
+  white-space: nowrap;
+  font-size: 0.85rem;
+}
+li.event button.icon {
+  height: 22px;
+  padding: 0 4px;
+}
+li.event.block-start {
+  margin-top: 14px;
 }

@@ -5,6 +5,7 @@ export interface Settings {
   bg: string; // fundo da tela
   card: string; // fundo das janelas e cartões
   field: string; // fundo de caixas de texto, seleção e marcação
+  event: string; // contorno dos eventos
   text: string;
   fontFamily: string;
   fontSize: number; // px
@@ -17,6 +18,7 @@ export const DEFAULTS: Settings = {
   bg: "#141414",
   card: "#232323",
   field: "#464646",
+  event: "#c9892b",
   text: "#ffffff",
   fontFamily: "system-ui, sans-serif",
   fontSize: 13,
@@ -78,6 +80,7 @@ export function applySettings(s: Settings, save = true) {
   r.style.setProperty("--bg", s.bg);
   r.style.setProperty("--card", s.card);
   r.style.setProperty("--field", s.field);
+  r.style.setProperty("--event", s.event);
   r.style.setProperty("--text", s.text);
   r.style.setProperty("--ff", s.fontFamily);
   r.style.setProperty("--fs", `${s.fontSize}px`);

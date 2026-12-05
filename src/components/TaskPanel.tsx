@@ -310,7 +310,7 @@ function PanelForm({
         </div>
 
         <fieldset className="fields">
-          <label>
+          <label className="title-row">
             Título
             <input
               value={title}

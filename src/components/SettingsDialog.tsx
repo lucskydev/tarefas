@@ -56,7 +56,21 @@ export default function SettingsDialog({ onClose }: Props) {
   function setColor(key: ColorKey, text: string) {
     setTexts((t) => ({ ...t, [key]: text }));
     const hex = parseColor(text);
-    if (hex) update({ ...s, [key]: hex });
+    if (hex) {
+      update({ ...s, [key]: hex });
+      setHexTexts((t) => ({ ...t, [key]: hex }));
+    }
+  }
+
+  // Hexadecimal editável: o valor digitado vale assim que for uma cor válida.
+  const [hexTexts, setHexTexts] = useState<Record<string, string>>({});
+  function setHex(key: ColorKey, text: string) {
+    setHexTexts((t) => ({ ...t, [key]: text }));
+    const hex = parseColor(text);
+    if (hex) {
+      update({ ...s, [key]: hex });
+      setTexts((t) => ({ ...t, [key]: hexToRgb(hex) }));
+    }
   }
 
   function reset() {
@@ -64,6 +78,7 @@ export default function SettingsDialog({ onClose }: Props) {
     setTexts(
       Object.fromEntries(COLORS.map((c) => [c.key, hexToRgb(DEFAULTS[c.key])])),
     );
+    setHexTexts({});
   }
 
   const knownFont = FONTS.some((f) => f.value === s.fontFamily);
@@ -100,10 +115,14 @@ export default function SettingsDialog({ onClose }: Props) {
                   spellCheck={false}
                 />
                 <input
-                  type="text"
-                  readOnly
-                  tabIndex={-1}
-                  value={s[key]}
+                  className={
+                    hexTexts[key] && !parseColor(hexTexts[key]) ? "bad" : ""
+                  }
+                  value={hexTexts[key] ?? s[key]}
+                  onChange={(e) => setHex(key, e.target.value)}
+                  onBlur={() => setHexTexts((t) => ({ ...t, [key]: s[key] }))}
+                  placeholder="#rrggbb"
+                  spellCheck={false}
                   aria-label={`${label} em hexadecimal`}
                 />
                 <input

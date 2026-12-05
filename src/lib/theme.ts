@@ -12,14 +12,14 @@ export interface Settings {
 }
 
 export const DEFAULTS: Settings = {
-  accent: "#667fc0",
-  line: "#282c34",
-  bg: "#121418",
-  card: "#1a1d23",
-  field: "#1a1d23",
-  text: "#e8ebf0",
+  accent: "#006482",
+  line: "#505050",
+  bg: "#141414",
+  card: "#232323",
+  field: "#464646",
+  text: "#ffffff",
   fontFamily: "system-ui, sans-serif",
-  fontSize: 14,
+  fontSize: 13,
   fontStyle: "normal",
 };
 

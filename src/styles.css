@@ -1,17 +1,18 @@
 :root {
-  --bg: #121418;
-  --card: #1a1d23;
-  --field: #1a1d23;
-  --text: #e8ebf0;
+  --bg: #141414;
+  --card: #232323;
+  --field: #464646;
+  --text: #ffffff;
   --muted: #98a2b3;
-  --line: #282c34;
-  --accent: #667fc0;
+  --line: #505050;
+  --accent: #006482;
+  --ctl-h: 26px;
   --ok: #1a9f5b;
   --warn: #d98a00;
   --bad: #d33a3a;
   --today: #8ba3d9;
   --ff: system-ui, sans-serif;
-  --fs: 14px;
+  --fs: 13px;
   --fw: 400;
   --fst: normal;
   color-scheme: dark;
@@ -1088,4 +1089,42 @@ button.icon-btn,
   grid-column: 1 / -1;
   color: var(--muted);
   margin-top: -4px;
+}
+
+/* Todos os controles com a mesma altura (botões, caixas de texto e de seleção) */
+button,
+input:not([type="checkbox"]):not([type="range"]):not([type="color"]):not(
+    [type="radio"]
+  ),
+select {
+  height: var(--ctl-h);
+  padding-top: 0;
+  padding-bottom: 0;
+  line-height: 1;
+}
+button.small,
+.panel button.small,
+.panel input:not([type="checkbox"]),
+.panel select {
+  height: var(--ctl-h);
+  padding-top: 0;
+  padding-bottom: 0;
+}
+button.small {
+  padding-left: 9px;
+  padding-right: 9px;
+  font-size: inherit;
+}
+.settings-row input.swatch {
+  height: var(--ctl-h);
+}
+/* Título na mesma linha do campo */
+.panel label.title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.panel label.title-row input {
+  flex: 1;
+  min-width: 0;
 }

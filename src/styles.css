@@ -1229,3 +1229,8 @@ li.event .icons {
 .folders > button,
 .folder-row > button { height: 26px; }
 .folders hr { margin: 3px 0; }
+
+/* Menu recolhido: meio termo entre o espaçamento anterior e o compacto */
+.folders.mini { gap: 3px; }
+.folders.mini > button { height: 32px; }
+.folders.mini > button svg { width: 21px; height: 21px; }

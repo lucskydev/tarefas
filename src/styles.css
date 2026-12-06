@@ -1222,3 +1222,10 @@ li.event .icons {
 .task .line1 {
   align-items: center;
 }
+
+/* Barra lateral mais compacta na vertical */
+.folders { gap: 1px; }
+.folders.mini > button { height: 28px; }
+.folders > button,
+.folder-row > button { height: 26px; }
+.folders hr { margin: 3px 0; }

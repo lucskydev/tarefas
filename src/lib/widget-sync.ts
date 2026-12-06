@@ -1,4 +1,4 @@
-// Envia ao widget do Android a lista de "Próximas Tarefas" (vencidas, hoje, amanhã e sem data).
+// Envia ao widget do Android a lista de "Próximas Tarefas" (vencidas, hoje, os próximos 2 dias e sem data).
 // Só faz algo dentro do app Android; no navegador não tem efeito.
 import { Capacitor, registerPlugin } from "@capacitor/core";
 import { db } from "./powersync-db";
@@ -33,7 +33,7 @@ export function startWidgetSync(): () => void {
     try {
       const end = new Date();
       end.setHours(0, 0, 0, 0);
-      end.setDate(end.getDate() + 2);
+      end.setDate(end.getDate() + 3);
       const rows = await db.getAll<{
         title: string;
         priority: string;
@@ -47,7 +47,7 @@ export function startWidgetSync(): () => void {
           ORDER BY (due_at IS NULL), due_at,
                    CASE priority WHEN 'alta' THEN 0 WHEN 'normal' THEN 1 ELSE 2 END, created_at
           LIMIT ?`,
-        [localDateStr(1), end.toISOString(), MAX_ITEMS],
+        [localDateStr(2), end.toISOString(), MAX_ITEMS],
       );
       const json = JSON.stringify(
         rows.map((r, i) => {

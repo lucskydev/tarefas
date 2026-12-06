@@ -5,7 +5,7 @@ const config: CapacitorConfig = {
   appId: 'dev.lucsky.tarefas',
   appName: 'Tarefas',
   webDir: 'dist',
-  android: { backgroundColor: '#f6f7f9' },
+  android: { backgroundColor: '#141414' },
 };
 
 export default config;

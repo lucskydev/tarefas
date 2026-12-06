@@ -11,9 +11,15 @@ export interface ReportRow {
   link: string | null;
   completed_at: string | null;
   folder_name: string | null;
+  is_note: number | null;
+  is_event: number | null;
+  updated_at: string | null;
+  ref_date?: string | null; // AAAA-MM-DD usado para filtrar, ordenar e agrupar
 }
 
 export type GroupMode = "pasta" | "mes" | "nenhum";
+
+import { dueParts } from "./due";
 
 const p2 = (n: number) => String(n).padStart(2, "0");
 const localDate = (d: Date) =>
@@ -69,30 +75,55 @@ export interface Group {
   rows: ReportRow[];
 }
 
-// Mantém a ordem de entrada (a consulta já ordena por data de conclusão).
+// Situação mostrada no relatório.
+export function kindLabel(r: ReportRow): string {
+  return r.is_note
+    ? "Nota"
+    : r.is_event
+      ? "Evento"
+      : r.completed_at
+        ? "Concluída"
+        : "Pendente";
+}
+
+// Data de referência do item (AAAA-MM-DD): conclusão (concluídas), prazo/data (pendentes e eventos),
+// última alteração (notas). Sem prazo => null.
+export function refDate(r: ReportRow): string | null {
+  if (r.is_note) return r.updated_at ? localDate(new Date(r.updated_at)) : null;
+  if (r.completed_at && !r.is_event) return localDate(new Date(r.completed_at));
+  if (!r.due_at) return null;
+  const d = dueParts(r.due_at, r.due_has_time);
+  return `${d.y}-${p2(d.m + 1)}-${p2(d.d)}`;
+}
+
+export const fmtRef = (ref: string | null | undefined) =>
+  ref ? `${ref.slice(8, 10)}/${ref.slice(5, 7)}/${ref.slice(0, 4)}` : "";
+
+// Mantém a ordem de entrada (a lista já vem ordenada por data).
 export function groupRows(rows: ReportRow[], mode: GroupMode): Group[] {
   if (mode === "nenhum") return [{ label: "", rows }];
   const map = new Map<string, ReportRow[]>();
   for (const r of rows) {
-    let key: string;
-    if (mode === "pasta") key = r.folder_name ?? "Sem pasta";
-    else {
-      const d = new Date(r.completed_at as string);
-      key = `${d.getFullYear()}-${p2(d.getMonth() + 1)}`;
-    }
+    const key =
+      mode === "pasta"
+        ? (r.folder_name ?? "Sem pasta")
+        : r.ref_date
+          ? r.ref_date.slice(0, 7)
+          : "~sem-data";
     if (!map.has(key)) map.set(key, []);
     map.get(key)!.push(r);
   }
-  let keys = [...map.keys()];
-  keys =
-    mode === "pasta"
-      ? keys.sort((a, b) => a.localeCompare(b, "pt-BR"))
-      : keys.sort();
+  const keys = [...map.keys()].sort((a, b) =>
+    mode === "pasta" ? a.localeCompare(b, "pt-BR") : a.localeCompare(b),
+  );
   return keys.map((k) => {
     let label = k;
     if (mode === "mes") {
-      const [y, m] = k.split("-");
-      label = `${MONTH_NAMES[Number(m) - 1]} de ${y}`;
+      if (k === "~sem-data") label = "Sem data";
+      else {
+        const [y, m] = k.split("-");
+        label = `${MONTH_NAMES[Number(m) - 1]} de ${y}`;
+      }
     }
     return { label, rows: map.get(k)! };
   });
@@ -114,7 +145,8 @@ function csvCell(v: string): string {
 // Separador ";" e BOM UTF-8: abre direto no Excel em português, com acentos corretos.
 export function buildCsv(rows: ReportRow[]): string {
   const header = [
-    "Concluída em",
+    "Situação",
+    "Data",
     "Título",
     "Pasta",
     "Prioridade",
@@ -127,7 +159,8 @@ export function buildCsv(rows: ReportRow[]): string {
   for (const r of rows) {
     lines.push(
       [
-        fmtDate(r.completed_at),
+        kindLabel(r),
+        fmtRef(r.ref_date),
         r.title ?? "",
         r.folder_name ?? "",
         r.priority ?? "",

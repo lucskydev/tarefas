@@ -153,18 +153,20 @@ export default function Tasks({
             (b.is_event ? 1 : 0) - (a.is_event ? 1 : 0),
         );
 
-  // Onde fica a separação entre blocos: em "Próximas", só entre atrasadas | hoje | próximos dias;
+  // Onde fica a separação entre blocos: em "Próximas", entre atrasadas | hoje | amanhã | dias seguintes | sem data;
   // em "Todas", entre dias diferentes (itens do mesmo dia formam um bloco).
   const groupOf = (t: Row): string => {
     const d = due(t);
     if (folder === "all") return d ? String(dayKey(t)) : "sem-data";
     return !d
-      ? "futuro"
+      ? "sem-data"
       : d.diff < 0
         ? "atrasadas"
         : d.diff === 0
           ? "hoje"
-          : "futuro";
+          : d.diff === 1
+            ? "amanha"
+            : "depois";
   };
   const startsBlock = (i: number) =>
     (folder === "next" || folder === "all") &&

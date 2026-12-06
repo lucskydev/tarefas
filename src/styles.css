@@ -1209,3 +1209,16 @@ li.event button.icon {
 li.event.block-start {
   margin-top: 14px;
 }
+
+/* Ícones de link/local/anexo: na linha do título, antes da data */
+.task .line1 .icons,
+li.event .icons {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  color: var(--muted);
+}
+.task .line1 {
+  align-items: center;
+}

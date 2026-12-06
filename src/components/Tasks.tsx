@@ -2,7 +2,7 @@ import { useQuery } from "@powersync/react";
 import type { TskTask } from "../lib/schema";
 import { parseLinks, parsePlaces } from "../lib/tasks";
 import { mapsUrl } from "../lib/files-utils";
-import { dueGroup, dueInfo, dueParts, localDateStr } from "../lib/due";
+import { dueInfo, dueParts, localDateStr } from "../lib/due";
 import { isFolderId, type FolderSelection } from "./Folders";
 import {
   completeTask,
@@ -35,7 +35,6 @@ type Row = TskTask & { id: string; att_count: number };
 
 const PRIORITIES: Priority[] = ["alta", "normal", "baixa"];
 
-const blockOf = (t: Row) => dueGroup(due(t));
 const due = (t: Row) => dueInfo(t.due_at, t.due_has_time, !!t.completed_at);
 
 interface Props {
@@ -87,23 +86,25 @@ export default function Tasks({
     } else if (folder === "all") {
       where.push(`((${TASK}) OR ${EVENT_FROM_TODAY})`);
       params.push(today, dayStart.toISOString());
+      order = `(t.due_at IS NULL), t.due_at,
+               CASE t.priority WHEN 'alta' THEN 0 WHEN 'normal' THEN 1 ELSE 2 END, t.created_at`;
     } else if (folder === "next") {
-      // Tarefas: vencidas, de hoje e de amanhã (por data); depois as sem data. Eventos: hoje e amanhã.
+      // Tarefas: todas as vencidas, hoje e os próximos 2 dias (por data); depois as sem data. Eventos: hoje e amanhã.
       // Sem hora: compara a data de calendário (UTC). Com hora: compara o instante com o início de depois de amanhã.
       const end = new Date();
       end.setHours(0, 0, 0, 0);
-      end.setDate(end.getDate() + 2);
+      end.setDate(end.getDate() + 3);
       where.push(
         `((${TASK} AND (t.due_at IS NULL OR (coalesce(t.due_has_time, 0) = 0 AND date(t.due_at) <= ?) OR (t.due_has_time = 1 AND t.due_at < ?)))
           OR (${EVENT_FROM_TODAY} AND ((coalesce(t.due_has_time, 0) = 0 AND date(t.due_at) <= ?) OR (t.due_has_time = 1 AND t.due_at < ?))))`,
       );
       const endIso = end.toISOString();
       params.push(
-        localDateStr(1),
+        localDateStr(2),
         endIso,
         today,
         dayStart.toISOString(),
-        localDateStr(1),
+        localDateStr(2),
         endIso,
       );
       order = `(t.due_at IS NULL), t.due_at,
@@ -146,16 +147,51 @@ export default function Tasks({
   const tasks =
     searching || (folder !== "next" && folder !== "all")
       ? filtered
-      : folder === "all"
-        ? [
-            ...filtered.filter((t) => t.is_event),
-            ...filtered.filter((t) => !t.is_event),
-          ]
-        : [...filtered].sort(
-            (a, b) =>
-              dayKey(a) - dayKey(b) ||
-              (b.is_event ? 1 : 0) - (a.is_event ? 1 : 0),
-          );
+      : [...filtered].sort(
+          (a, b) =>
+            dayKey(a) - dayKey(b) ||
+            (b.is_event ? 1 : 0) - (a.is_event ? 1 : 0),
+        );
+
+  // Onde fica a separação entre blocos: em "Próximas", só entre atrasadas | hoje | próximos dias;
+  // em "Todas", entre dias diferentes (itens do mesmo dia formam um bloco).
+  const groupOf = (t: Row): string => {
+    const d = due(t);
+    if (folder === "all") return d ? String(dayKey(t)) : "sem-data";
+    return !d
+      ? "futuro"
+      : d.diff < 0
+        ? "atrasadas"
+        : d.diff === 0
+          ? "hoje"
+          : "futuro";
+  };
+  const startsBlock = (i: number) =>
+    (folder === "next" || folder === "all") &&
+    !searching &&
+    i > 0 &&
+    groupOf(tasks[i - 1]) !== groupOf(tasks[i]);
+
+  const itemIcons = (t: Row) => (
+    <span className="icons">
+      {t.link && (
+        <span title="Tem link">
+          <IcoLink />
+        </span>
+      )}
+      {t.latitude !== null && t.longitude !== null && (
+        <span title="Tem localização">
+          <IcoPin />
+        </span>
+      )}
+      {t.att_count > 0 && (
+        <span title={`${t.att_count} anexo(s)`}>
+          <IcoClip />
+          {t.att_count > 1 ? t.att_count : ""}
+        </span>
+      )}
+    </span>
+  );
 
   async function remove(t: Row) {
     if (
@@ -186,12 +222,7 @@ export default function Tasks({
             <li
               key={t.id}
               className={`event ${selectedId === t.id ? "selected" : ""} ${
-                folder === "next" &&
-                !searching &&
-                i > 0 &&
-                blockOf(tasks[i - 1]) !== blockOf(t)
-                  ? "block-start"
-                  : ""
+                startsBlock(i) ? "block-start" : ""
               }`}
             >
               <IcoEvent />
@@ -202,6 +233,7 @@ export default function Tasks({
               >
                 {t.title}
               </button>
+              {itemIcons(t)}
               {due(t) && <span className="ev-due">{due(t)!.text}</span>}
               <button className="icon" title="Apagar" onClick={() => remove(t)}>
                 <IcoX />
@@ -212,12 +244,7 @@ export default function Tasks({
               key={t.id}
               className={`task ${t.completed_at ? "done" : ""} prio-${t.priority} ${selectedId === t.id ? "selected" : ""} ${
                 // Em "Próximas Tarefas" (ordenada por prazo): mais espaço entre ontem / hoje / amanhã / outras / sem data
-                folder === "next" &&
-                !searching &&
-                i > 0 &&
-                blockOf(tasks[i - 1]) !== blockOf(t)
-                  ? "block-start"
-                  : ""
+                startsBlock(i) ? "block-start" : ""
               }`}
             >
               {t.is_note ? (
@@ -250,7 +277,8 @@ export default function Tasks({
                   >
                     {t.title}
                   </button>
-                  {/* Prazo à direita do título; para tarefas recorrentes, o ícone vem antes da data */}
+                  {/* Ícones de link/local/anexo logo após o título, depois a recorrência e a data */}
+                  {itemIcons(t)}
                   {t.recurrence && (
                     <span
                       className="rec-icon"
@@ -267,33 +295,10 @@ export default function Tasks({
                     </span>
                   )}
                 </div>
-                {(t.description?.split(/\r?\n/)[0].trim() ||
-                  t.att_count > 0 ||
-                  t.link ||
-                  t.latitude !== null) && (
+                {t.description?.split(/\r?\n/)[0].trim() && (
                   <div className="line2">
                     <span className="desc">
-                      {t.description?.split(/\r?\n/)[0].trim()
-                        ? t.description.split(/\r?\n/)[0]
-                        : ""}
-                    </span>
-                    <span className="icons">
-                      {t.link && (
-                        <span title="Tem link">
-                          <IcoLink />
-                        </span>
-                      )}
-                      {t.latitude !== null && t.longitude !== null && (
-                        <span title="Tem localização">
-                          <IcoPin />
-                        </span>
-                      )}
-                      {t.att_count > 0 && (
-                        <span title={`${t.att_count} anexo(s)`}>
-                          <IcoClip />
-                          {t.att_count > 1 ? t.att_count : ""}
-                        </span>
-                      )}
+                      {t.description.split(/\r?\n/)[0]}
                     </span>
                   </div>
                 )}

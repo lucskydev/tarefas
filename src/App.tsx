@@ -119,13 +119,24 @@ export default function App() {
   }, [userId]);
 
   // A tarefa nova só é gravada ao clicar em Salvar no painel. O tipo padrão é Tarefa.
-  function startNewTask() {
+  // Dentro de uma pasta, o item nasce nessa pasta e com o tipo dela (pasta de notas -> nota);
+  // nas listas Notas e Eventos, nasce já com esse tipo.
+  async function startNewTask() {
     if (!canLeavePanel()) return;
+    let isNote = folder === "notes";
+    if (isFolderId(folder)) {
+      const f = await db.getOptional<{ kind: string | null }>(
+        "SELECT kind FROM tsk_folders WHERE id = ?",
+        [folder],
+      );
+      isNote = f?.kind === "notas";
+    }
     setPanel({
       taskId: null,
       draft: {
         title: "",
-        isNote: false,
+        isNote,
+        isEvent: folder === "events",
         folderId: isFolderId(folder) ? folder : null,
       },
     });

@@ -63,7 +63,9 @@ export default function Folders({
   >(
     `SELECT f.*,
             (SELECT count(*) FROM tsk_tasks t
-              WHERE t.folder_id = f.id AND t.deleted_at IS NULL AND t.completed_at IS NULL AND coalesce(t.is_note, 0) = 0) AS pending
+              WHERE t.folder_id = f.id AND t.deleted_at IS NULL
+                AND CASE WHEN f.kind = 'notas' THEN coalesce(t.is_note, 0) = 1
+                         ELSE t.completed_at IS NULL AND coalesce(t.is_note, 0) = 0 END) AS pending
        FROM tsk_folders f
       WHERE f.deleted_at IS NULL
       ORDER BY (coalesce(f.kind, 'tarefas') = 'notas'), f.sort_order, lower(f.name)`,

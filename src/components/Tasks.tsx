@@ -52,6 +52,11 @@ export default function Tasks({
   onDeleted,
   search,
 }: Props) {
+  const { data: kindRows } = useQuery<{ kind: string | null }>(
+    "SELECT kind FROM tsk_folders WHERE id = ?",
+    [isFolderId(folder) ? folder : ""],
+  );
+  const folderKind = kindRows[0]?.kind ?? null;
   const where: string[] = ["t.deleted_at IS NULL"];
   const params: unknown[] = [];
   let order = `(t.completed_at IS NOT NULL),
@@ -83,6 +88,8 @@ export default function Tasks({
     } else if (isFolderId(folder)) {
       where.push("t.folder_id = ?");
       params.push(folder);
+      // Pasta de notas: ordem alfabética pelo título.
+      if (folderKind === "notas") order = "lower(t.title), t.title";
     } else if (folder === "all") {
       where.push(`((${TASK}) OR ${EVENT_FROM_TODAY})`);
       params.push(today, dayStart.toISOString());

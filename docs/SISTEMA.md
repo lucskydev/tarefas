@@ -157,3 +157,8 @@ Login por e-mail/senha (`Login.tsx`); abre offline mesmo com token expirado (`re
 - Calendário (site, telas largas): 4 meses (anterior, atual, próximo e o seguinte), em grade de 2 colunas.
 - Hora no painel de edição: `TimeField` (selects 00–23 / 00–59), sempre 24h.
 - Descrição (tarefas, eventos, notas): `DescriptionField` com botões, Ctrl+B, Tab/Shift+Tab em listas, Enter continua lista, menu do botão direito (Shift+direito = menu do navegador) e prévia. Texto guardado em Markdown simples (`**negrito**`, `- item`, `1. item`, recuo de 2 espaços, `---`, `# título`). Renderização segura em `src/lib/markdown.ts`; a lista mostra a 1ª linha sem marcadores (`plainFirstLine`).
+
+## Atualização: calendário 2x2 e mais formatação
+- Calendário: 4 meses em grade 2 x 2 ocupando a largura da janela.
+- Descrição: além de negrito/lista/recuo/linha, agora itálico (`*x*`, Ctrl+I), tachado (`~~x~~`), código (`` `x` ``), citação (`> `), lista numerada, `- [ ]`/`- [x]` (tarefas), tabela (`| a | b |` + linha `|---|---|`), link `[texto](https://…)` e tamanhos (`#`, `##`, `###`). Seletor "Tamanho" na barra e no menu do botão direito.
+- Recuo: linhas comuns (fora de listas) com espaços no início agora aparecem recuadas na visualização; Tab/Shift+Tab recuam/desrecuam qualquer linha.

@@ -10,18 +10,36 @@ const esc = (s: string) =>
     .replace(/"/g, "&quot;");
 
 function inline(raw: string): string {
-  let s = esc(raw);
+  const codes: string[] = [];
+  let s = esc(raw).replace(/`([^`]+)`/g, (_, c) => {
+    codes.push(`<code>${c}</code>`);
+    return `\u0000${codes.length - 1}\u0000`;
+  });
   s = s.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+  s = s.replace(/~~(.+?)~~/g, "<del>$1</del>");
   s = s.replace(/(^|[^*])\*(?!\s)(.+?)(?<!\s)\*(?!\*)/g, "$1<em>$2</em>");
   s = s.replace(
-    /(https?:\/\/[^\s<]+)/g,
-    '<a href="$1" target="_blank" rel="noreferrer noopener">$1</a>',
+    /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,
+    '<a href="$2" target="_blank" rel="noreferrer noopener">$1</a>',
   );
-  return s;
+  s = s.replace(
+    /(^|[\s(])(https?:\/\/[^\s<)]+)/g,
+    '$1<a href="$2" target="_blank" rel="noreferrer noopener">$2</a>',
+  );
+  return s.replace(/\u0000(\d+)\u0000/g, (_, i) => codes[+i]);
 }
 
 const LIST = /^(\s*)([-*+]|\d+\.)\s+(.*)$/;
 const RULE = /^\s*([-*_])(\s*\1){2,}\s*$/;
+const ROW = /^\s*\|.*\|\s*$/;
+const SEP = /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/;
+const cells = (l: string) =>
+  l
+    .trim()
+    .replace(/^\|/, "")
+    .replace(/\|$/, "")
+    .split("|")
+    .map((c) => c.trim());
 
 export function renderMarkdown(text: string): string {
   const lines = text.replace(/\t/g, "  ").split(/\r?\n/);
@@ -29,18 +47,43 @@ export function renderMarkdown(text: string): string {
   const stack: { tag: "ul" | "ol"; indent: number }[] = [];
   let para: string[] = [];
   const flushPara = () => {
-    if (para.length) html += `<p>${para.map(inline).join("<br>")}</p>`;
+    for (const l of para) {
+      const n = l.match(/^ */)![0].length;
+      html += `<div class="ln"${n ? ` style="padding-left:${n * 0.6}em"` : ""}>${inline(l.trim())}</div>`;
+    }
     para = [];
   };
   const closeTo = (indent: number) => {
     while (stack.length && stack[stack.length - 1].indent > indent)
       html += `</li></${stack.pop()!.tag}>`;
   };
-  for (const line of lines) {
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
     if (RULE.test(line)) {
       flushPara();
       closeTo(-1);
       html += "<hr>";
+      continue;
+    }
+    if (ROW.test(line) && i + 1 < lines.length && SEP.test(lines[i + 1])) {
+      flushPara();
+      closeTo(-1);
+      html +=
+        "<table><thead><tr>" +
+        cells(line)
+          .map((c) => `<th>${inline(c)}</th>`)
+          .join("") +
+        "</tr></thead><tbody>";
+      i += 2;
+      for (; i < lines.length && ROW.test(lines[i]); i++)
+        html +=
+          "<tr>" +
+          cells(lines[i])
+            .map((c) => `<td>${inline(c)}</td>`)
+            .join("") +
+          "</tr>";
+      html += "</tbody></table>";
+      i--;
       continue;
     }
     const m = line.match(LIST);
@@ -55,16 +98,25 @@ export function renderMarkdown(text: string): string {
         html += `<${tag}>`;
         stack.push({ tag, indent });
       }
-      html += `<li>${inline(m[3])}`;
+      const task = m[3].match(/^\[( |x|X)\]\s+(.*)$/);
+      html += task
+        ? `<li class="task">${task[1] === " " ? "&#9744;" : "&#9745;"} ${inline(task[2])}`
+        : `<li>${inline(m[3])}`;
       continue;
     }
     closeTo(-1);
     const h = line.match(/^(#{1,3})\s+(.*)$/);
+    const q = line.match(/^\s*>\s?(.*)$/);
     if (h) {
       flushPara();
-      html += `<h4>${inline(h[2])}</h4>`;
-    } else if (!line.trim()) flushPara();
-    else para.push(line);
+      html += `<h${h[1].length + 1} class="md-h">${inline(h[2])}</h${h[1].length + 1}>`;
+    } else if (q) {
+      flushPara();
+      html += `<blockquote>${inline(q[1])}</blockquote>`;
+    } else if (!line.trim()) {
+      flushPara();
+      html += '<div class="ln gap"></div>';
+    } else para.push(line);
   }
   flushPara();
   closeTo(-1);
@@ -78,6 +130,9 @@ export function plainFirstLine(text: string | null | undefined): string {
     return raw
       .replace(/^\s*([-*+]|\d+\.)\s+/, "")
       .replace(/^#{1,3}\s+/, "")
+      .replace(/^\s*>\s?/, "")
+      .replace(/~~(.+?)~~/g, "$1")
+      .replace(/`([^`]+)`/g, "$1")
       .replace(/\*\*(.+?)\*\*/g, "$1")
       .replace(/(^|[^*])\*(?!\s)(.+?)(?<!\s)\*(?!\*)/g, "$1$2")
       .trim();
@@ -114,28 +169,40 @@ function mapLines(
   };
 }
 
-export function toggleBold(v: string, start: number, end: number): Edit {
-  const sel = v.slice(start, end);
-  if (v.slice(start - 2, start) === "**" && v.slice(end, end + 2) === "**")
+export const toggleBold = (v: string, s: number, e: number) =>
+  toggleWrap("**")(v, s, e);
+export const toggleItalic = (v: string, s: number, e: number) =>
+  toggleWrap("*")(v, s, e);
+export const toggleStrike = (v: string, s: number, e: number) =>
+  toggleWrap("~~")(v, s, e);
+export const toggleCode = (v: string, s: number, e: number) =>
+  toggleWrap("`")(v, s, e);
+
+const toggleWrap =
+  (mk: string) =>
+  (v: string, start: number, end: number): Edit => {
+    const n = mk.length;
+    const sel = v.slice(start, end);
+    if (v.slice(start - n, start) === mk && v.slice(end, end + n) === mk)
+      return {
+        value: v.slice(0, start - n) + sel + v.slice(end + n),
+        start: start - n,
+        end: end - n,
+      };
+    if (sel.startsWith(mk) && sel.endsWith(mk) && sel.length >= 2 * n) {
+      const inner = sel.slice(n, -n);
+      return {
+        value: v.slice(0, start) + inner + v.slice(end),
+        start,
+        end: start + inner.length,
+      };
+    }
     return {
-      value: v.slice(0, start - 2) + sel + v.slice(end + 2),
-      start: start - 2,
-      end: end - 2,
+      value: `${v.slice(0, start)}${mk}${sel}${mk}${v.slice(end)}`,
+      start: start + n,
+      end: end + n,
     };
-  if (sel.startsWith("**") && sel.endsWith("**") && sel.length >= 4) {
-    const inner = sel.slice(2, -2);
-    return {
-      value: v.slice(0, start) + inner + v.slice(end),
-      start,
-      end: start + inner.length,
-    };
-  }
-  return {
-    value: `${v.slice(0, start)}**${sel}**${v.slice(end)}`,
-    start: start + 2,
-    end: end + 2,
   };
-}
 
 export function toggleBullet(v: string, start: number, end: number): Edit {
   const [a, b] = lineRange(v, start, end);
@@ -178,5 +245,64 @@ export function continueList(v: string, pos: number): Edit | null {
     value: v.slice(0, pos) + ins + v.slice(pos),
     start: pos + ins.length,
     end: pos + ins.length,
+  };
+}
+
+// Título: nível 0 = texto normal, 1..3 = #, ##, ###
+export function setHeading(level: number) {
+  return (v: string, start: number, end: number): Edit =>
+    mapLines(v, start, end, (l) => {
+      const t = l.replace(/^(\s*)#{1,3}\s+/, "$1");
+      return level && t.trim()
+        ? t.replace(/^(\s*)/, `$1${"#".repeat(level)} `)
+        : t;
+    });
+}
+
+export function toggleQuote(v: string, start: number, end: number): Edit {
+  const [a, b] = lineRange(v, start, end);
+  const all = v
+    .slice(a, b)
+    .split("\n")
+    .every((l) => /^\s*>\s?/.test(l) || !l.trim());
+  return mapLines(v, start, end, (l) =>
+    all ? l.replace(/^(\s*)>\s?/, "$1") : l.trim() ? "> " + l : l,
+  );
+}
+
+export function toggleOrdered(v: string, start: number, end: number): Edit {
+  const [a, b] = lineRange(v, start, end);
+  const all = v
+    .slice(a, b)
+    .split("\n")
+    .every((l) => /^\s*\d+\.\s/.test(l) || !l.trim());
+  let n = 0;
+  return mapLines(v, start, end, (l) =>
+    all
+      ? l.replace(/^(\s*)\d+\.\s/, "$1")
+      : l.trim()
+        ? `${++n}. ` + l.replace(/^(\s*)(?:[-*+]|\d+\.)\s/, "$1")
+        : l,
+  );
+}
+
+export function insertTable(v: string, start: number, end: number): Edit {
+  const t =
+    "| Coluna 1 | Coluna 2 | Coluna 3 |\n| --- | --- | --- |\n|  |  |  |\n|  |  |  |\n";
+  const [a] = lineRange(v, start, end);
+  const pre = a > 0 && v[a - 1] !== "\n" ? "\n" : "";
+  const value = v.slice(0, a) + pre + t + v.slice(a);
+  const s0 = a + pre.length + 2;
+  return { value, start: s0, end: s0 + 8 };
+}
+
+export function insertLink(v: string, start: number, end: number): Edit {
+  const sel = v.slice(start, end) || "texto";
+  const ins = `[${sel}](https://)`;
+  const s0 = start + sel.length + 3;
+  return {
+    value: v.slice(0, start) + ins + v.slice(end),
+    start: s0,
+    end: s0 + 8,
   };
 }

@@ -56,7 +56,14 @@ import {
   ArrowRightToLine,
   Eye,
   List,
+  Code,
+  Italic,
+  Link2,
+  ListOrdered,
   ListTodo,
+  Quote,
+  Strikethrough,
+  Table,
   SeparatorHorizontal,
   LogOut,
   MapPin,
@@ -170,3 +177,10 @@ export const IcoIndent = w(ArrowRightToLine);
 export const IcoOutdent = w(ArrowLeftToLine);
 export const IcoRule = w(SeparatorHorizontal);
 export const IcoPreview = w(Eye);
+export const IcoItalic = w(Italic);
+export const IcoStrike = w(Strikethrough);
+export const IcoCode = w(Code);
+export const IcoQuote = w(Quote);
+export const IcoOrdered = w(ListOrdered);
+export const IcoTable = w(Table);
+export const IcoLinkMd = w(Link2);

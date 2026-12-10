@@ -5,12 +5,27 @@ import {
   insertRule,
   outdentLines,
   renderMarkdown,
+  insertLink,
+  insertTable,
+  setHeading,
   toggleBold,
   toggleBullet,
+  toggleCode,
+  toggleItalic,
+  toggleOrdered,
+  toggleQuote,
+  toggleStrike,
   type Edit,
 } from "../lib/markdown";
 import {
   IcoBullet,
+  IcoCode,
+  IcoItalic,
+  IcoLinkMd,
+  IcoOrdered,
+  IcoQuote,
+  IcoStrike,
+  IcoTable,
   IcoIndent,
   IcoOutdent,
   IcoRule,
@@ -23,7 +38,7 @@ interface Props {
   onChange: (v: string) => void;
 }
 
-// Descrição com formatação básica: botões, atalhos (Ctrl+B, Tab/Shift+Tab em listas), códigos Markdown e
+// Descrição com formatação básica: botões, atalhos (Ctrl+B, Tab/Shift+Tab recuo), códigos Markdown e
 // menu do botão direito. O texto guardado é texto puro com códigos Markdown.
 export default function DescriptionField({ value, onChange }: Props) {
   const ref = useRef<HTMLTextAreaElement>(null);
@@ -47,12 +62,12 @@ export default function DescriptionField({ value, onChange }: Props) {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "b") {
       e.preventDefault();
       apply(toggleBold);
+    } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "i") {
+      e.preventDefault();
+      apply(toggleItalic);
     } else if (e.key === "Tab") {
-      const a = el.value.lastIndexOf("\n", el.selectionStart - 1) + 1;
-      if (/^\s*([-*+]|\d+\.)\s/.test(el.value.slice(a))) {
-        e.preventDefault();
-        apply(e.shiftKey ? outdentLines : indentLines);
-      }
+      e.preventDefault();
+      apply(e.shiftKey ? outdentLines : indentLines);
     } else if (
       e.key === "Enter" &&
       !e.shiftKey &&
@@ -69,6 +84,21 @@ export default function DescriptionField({ value, onChange }: Props) {
 
   const actions: { label: string; icon: React.ReactNode; run: () => void }[] = [
     { label: "Negrito (Ctrl+B)", icon: <b>B</b>, run: () => apply(toggleBold) },
+    {
+      label: "Itálico (Ctrl+I)",
+      icon: <IcoItalic />,
+      run: () => apply(toggleItalic),
+    },
+    { label: "Tachado", icon: <IcoStrike />, run: () => apply(toggleStrike) },
+    { label: "Código", icon: <IcoCode />, run: () => apply(toggleCode) },
+    { label: "Citação", icon: <IcoQuote />, run: () => apply(toggleQuote) },
+    {
+      label: "Lista numerada",
+      icon: <IcoOrdered />,
+      run: () => apply(toggleOrdered),
+    },
+    { label: "Tabela", icon: <IcoTable />, run: () => apply(insertTable) },
+    { label: "Link", icon: <IcoLinkMd />, run: () => apply(insertLink) },
     {
       label: "Lista com marcadores",
       icon: <IcoBullet />,
@@ -96,6 +126,22 @@ export default function DescriptionField({ value, onChange }: Props) {
       <div className="desc-toolbar">
         <span>Descrição</span>
         <span className="spacer" />
+        {!preview && (
+          <select
+            className="md-size"
+            aria-label="Tamanho do texto"
+            value=""
+            onChange={(e) =>
+              e.target.value !== "" && apply(setHeading(+e.target.value))
+            }
+          >
+            <option value="">Tamanho</option>
+            <option value="0">Normal</option>
+            <option value="3">Pequeno título</option>
+            <option value="2">Título médio</option>
+            <option value="1">Título grande</option>
+          </select>
+        )}
         {!preview &&
           actions.map((a) => (
             <button
@@ -139,7 +185,7 @@ export default function DescriptionField({ value, onChange }: Props) {
             if (e.shiftKey) return;
             setMenu({ x: e.clientX, y: e.clientY });
           }}
-          placeholder="Use **negrito**, - listas, --- linha separadora (ou os botões acima)"
+          placeholder="Use **negrito**, # título, - listas, | tabela |, --- linha (ou os botões / botão direito)"
         />
       )}
       {menu && (
@@ -157,7 +203,29 @@ export default function DescriptionField({ value, onChange }: Props) {
             style={{ left: menu.x, top: menu.y }}
             role="menu"
           >
-            {actions.map((a) => (
+            {[
+              {
+                label: "Título grande",
+                icon: <b>H1</b>,
+                run: () => apply(setHeading(1)),
+              },
+              {
+                label: "Título médio",
+                icon: <b>H2</b>,
+                run: () => apply(setHeading(2)),
+              },
+              {
+                label: "Pequeno título",
+                icon: <b>H3</b>,
+                run: () => apply(setHeading(3)),
+              },
+              {
+                label: "Texto normal",
+                icon: <span>T</span>,
+                run: () => apply(setHeading(0)),
+              },
+              ...actions,
+            ].map((a) => (
               <button
                 key={a.label}
                 type="button"

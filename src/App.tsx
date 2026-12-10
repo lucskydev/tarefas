@@ -13,6 +13,8 @@ import SyncStatus from "./components/SyncStatus";
 import BackupButton from "./components/BackupButton";
 import RestoreButton from "./components/RestoreButton";
 import Report from "./components/Report";
+import CalendarPanel from "./components/CalendarPanel";
+import { isNative } from "./lib/native-files";
 import SettingsDialog from "./components/SettingsDialog";
 import { clearWidget, startWidgetSync } from "./lib/widget-sync";
 import { clearLocalFiles, pendingFileIds, startUploader } from "./lib/files";
@@ -56,6 +58,17 @@ export default function App() {
   const [ready, setReady] = useState(false);
   const [folder, setFolder] = useState<FolderSelection>("next");
   const [showSettings, setShowSettings] = useState(false);
+  // Calendário de fundo: só em tela larga e no site (não no app Android).
+  const [wide, setWide] = useState(
+    () => window.matchMedia("(min-width: 1100px)").matches,
+  );
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 1100px)");
+    const on = () => setWide(mq.matches);
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
+  const showCalendar = wide && !isNative;
   const [collapsed, setCollapsed] = useState<boolean>(() => {
     try {
       const v = localStorage.getItem("tsk-sidebar");
@@ -270,7 +283,7 @@ export default function App() {
         </button>
       </header>
       <div
-        className={`layout${collapsed ? " collapsed" : ""}${panel ? " with-panel" : ""}`}
+        className={`layout${collapsed ? " collapsed" : ""}${panel || showCalendar ? " with-panel" : ""}`}
       >
         <Folders
           selected={folder}
@@ -303,6 +316,7 @@ export default function App() {
             onDirtyChange={setDirty}
           />
         )}
+        {!panel && showCalendar && <CalendarPanel />}
       </div>
       {showSettings && (
         <SettingsDialog onClose={() => setShowSettings(false)} />

@@ -75,6 +75,9 @@ Recolher menu · **＋ Novo** (tipo e pasta herdados do contexto: dentro de past
 - **Evento** é uma linha baixa circulada pela cor `--event` (configurável), sem caixa de concluir/prioridade.
 - Nota mostra seu ícone (escolhido ou o genérico).
 
+### Calendário de fundo (`components/CalendarPanel.tsx`)
+Só no **site em telas largas** (≥1100 px; não existe no Android nem em janelas estreitas). Na coluna direita, quando nenhum item está aberto, mostra o **mês atual e o seguinte** com um pontinho nos dias que têm evento (cor `--event`) e/ou tarefa pendente com data (cor de destaque); hoje fica destacado. Ao abrir um item, o painel de edição ocupa o lugar do calendário (fica "na frente"); ao fechar, o calendário volta.
+
 ### Painel de edição (`components/TaskPanel.tsx`)
 Abre à direita (≥50% da largura; em tela pequena ocupa tudo). **Sempre editável**; botões **Salvar** (grava e mantém aberto; mostra "Tarefa/Nota/Evento salva(o)" por 3 s) e **Fechar** (pergunta se descarta quando há alterações). Tarefa nova só é gravada no primeiro Salvar. Abrir outro item com alterações não salvas → **aviso e bloqueio** (salvar ou fechar antes). Campos: título (mesma linha do rótulo), tipo (Tarefa/Nota/Evento), pasta, prioridade e recorrência (só tarefa), prazo/data com atalhos Hoje/Amanhã/Sem prazo (Sem prazo não existe para evento), hora opcional, descrição, **vários links** (lista + campo "novo link"), **várias localizações** (nome do local · usar minha posição · colar coordenadas · Aplicar), ícone (só nota), anexos. Calendário em padrão brasileiro (`DateField.tsx`).
 
@@ -105,7 +108,7 @@ Login por e-mail/senha (`Login.tsx`); abre offline mesmo com token expirado (`re
 - **Plugins Java**:
   - `FileBridgePlugin`: `viewFile`, `shareFile`, `saveToDownloads` (arquivos temporários em cache + `FileProvider`, ver `res/xml/file_paths.xml`).
   - `WidgetBridgePlugin.setTasks({json})`: guarda o JSON da lista e notifica o widget.
-  - `TarefasWidgetProvider` + `TarefasWidgetService` (RemoteViews, lista rolável 3×3 redimensionável): mostra "Próximas tarefas" **(somente tarefas, não eventos)**: atrasadas, hoje, próximos 2 dias e sem data (até 40), com cor por `tone` (vermelho atrasada, azul hoje) e respiro extra entre blocos. Layouts: `res/layout/widget_tarefas.xml`, `widget_item.xml` (RemoteViews **não aceita `View` simples** — usar `FrameLayout`). Quem alimenta: `src/lib/widget-sync.ts` (reage a mudanças do banco; `clearWidget()` ao sair).
+  - `TarefasWidgetProvider` + `TarefasWidgetService` (RemoteViews, lista rolável 3×3 redimensionável): mostra "Próximas tarefas" **com a mesma regra da lista do site, incluindo eventos** (eventos de hoje até +2 dias, antes das tarefas do dia, com faixa laranja): atrasadas, hoje, próximos 2 dias e sem data (até 40), com cor por `tone` (vermelho atrasada, azul hoje), faixa de prioridade nas tarefas e respiro extra entre blocos (atrasadas | hoje | amanhã | seguintes | sem data). Layouts: `res/layout/widget_tarefas.xml`, `widget_item.xml` (RemoteViews **não aceita `View` simples** — usar `FrameLayout`). Quem alimenta: `src/lib/widget-sync.ts` (reage a mudanças do banco; `clearWidget()` ao sair).
 - Permissões: internet, estado da rede, localização, microfone, câmera.
 - **Build**: `.github/workflows/android.yml` → `npm ci`, `npm run build` (com `VITE_NATIVE=1`), `npx cap sync android`, `./gradlew assembleDebug -PversionCode=<run_number> -PversionName=1.0.<run_number>`; publica `tarefas.apk` na release fixa **`apk-latest`**. APK assinado com a chave fixa `android/app/tarefas.keystore` (versionada; senha `tarefas-pessoal`) para atualizar por cima sem desinstalar. Instalar: baixar `tarefas.apk` no celular e abrir; depois abrir o app uma vez para o widget atualizar.
 
@@ -119,6 +122,7 @@ Login por e-mail/senha (`Login.tsx`); abre offline mesmo com token expirado (`re
 | `components/Tasks.tsx` | listas (consultas SQL por visão, ordenação, blocos, linhas de tarefa/evento/nota) |
 | `components/TaskPanel.tsx` | painel de edição (estado "sujo", salvar/fechar, links, locais) |
 | `components/Attachments.tsx`, `PhotoViewer.tsx` | anexos, gravação de voz, visualizador de foto |
+| `components/CalendarPanel.tsx` | calendário de fundo (tela larga, só web) |
 | `components/Trash.tsx`, `Report.tsx`, `SettingsDialog.tsx`, `SyncStatus.tsx`, `Backup/RestoreButton.tsx`, `Login.tsx`, `DateField.tsx`, `UpdatePrompt.tsx`, `icons.tsx` | demais telas |
 | `lib/schema.ts` | esquema SQLite local do PowerSync (espelha o Postgres) |
 | `lib/powersync-db.ts`, `connector.ts` | banco, sync, upload ao Supabase, sessão offline |
@@ -139,7 +143,7 @@ Login por e-mail/senha (`Login.tsx`); abre offline mesmo com token expirado (`re
 7. Commits terminam com as linhas `Co-Authored-By` e `Claude-Session` exigidas pelo ambiente.
 
 ## 8. Limitações conhecidas / ideias futuras
-- Widget não mostra eventos nem permite concluir tarefas; sem notificações de prazo; subpastas e `color` existem só no banco; sem edição de fotos (girar/recortar).
+- Widget não permite concluir tarefas; sem notificações de prazo; subpastas e `color` existem só no banco; sem edição de fotos (girar/recortar).
 - Configurações de aparência não sincronizam entre aparelhos.
 - A restauração é só "mesclar" (não há "substituir tudo"); lixeira sem limpeza automática.
 - Chave de assinatura do APK versionada no repositório (aceitável para uso pessoal; ideal: segredo do GitHub).

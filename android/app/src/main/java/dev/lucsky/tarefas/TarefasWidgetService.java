@@ -52,6 +52,7 @@ public class TarefasWidgetService extends RemoteViewsService {
                 // faixa de prioridade: alta = vermelho, baixa = cinza, normal = azul
                 String prio = t.optString("priority", "normal");
                 int color = "alta".equals(prio) ? 0xFFFF6B6B : "baixa".equals(prio) ? 0xFF7A8294 : 0xFF6F8CFF;
+                if (t.optBoolean("event", false)) color = 0xFFC9892B; // evento: faixa laranja
                 rv.setInt(R.id.item_bar, "setBackgroundColor", color);
                 // Espaço extra (pequeno) acima do primeiro item de cada bloco de prazo.
                 float d = ctx.getResources().getDisplayMetrics().density;

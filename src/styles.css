@@ -1249,3 +1249,73 @@ li.event .icons {
   width: 21px;
   height: 21px;
 }
+
+/* Calendário de fundo (tela larga, só no site) */
+.calendar-panel {
+  position: sticky;
+  top: 16px;
+  align-self: start;
+  padding: 14px;
+  display: grid;
+  gap: 16px;
+}
+.cal-month h3 {
+  margin: 0 0 8px;
+  text-transform: capitalize;
+  font-size: 1rem;
+}
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+  text-align: center;
+}
+.cal-wd {
+  color: var(--muted);
+  font-size: 0.75rem;
+  padding-bottom: 2px;
+}
+.cal-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 4px 0 2px;
+  border-radius: 6px;
+  min-height: 34px;
+}
+.cal-day.today {
+  background: var(--accent);
+  color: #fff;
+  font-weight: 700;
+}
+.cal-marks {
+  display: flex;
+  gap: 3px;
+  height: 6px;
+  margin-top: 2px;
+  font-style: normal;
+}
+.cal-marks b,
+.cal-legend b {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+b.ev {
+  background: var(--event);
+}
+b.tk {
+  background: var(--accent);
+}
+.cal-day.today b.tk {
+  background: #fff;
+}
+.cal-legend {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}

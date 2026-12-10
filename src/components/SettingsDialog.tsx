@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { connector } from "../lib/powersync-db";
+import { formatBytes } from "../lib/files-utils";
 import {
   DEFAULTS,
   FONTS,
@@ -45,6 +47,67 @@ interface Props {
 }
 
 // Aparência: digite a cor como R, G, B (ex.: 102, 127, 192) ou #rrggbb. Aplica na hora e fica guardado neste aparelho.
+interface Uso {
+  dados_bytes: number;
+  arquivos_bytes: number;
+  arquivos_qtd: number;
+  itens: number;
+}
+
+// Versão em execução e espaço usado no Supabase (só por este sistema: tabelas tsk_* e bucket tsk-anexos).
+function SystemInfo() {
+  const [uso, setUso] = useState<Uso | null>(null);
+  const [erro, setErro] = useState("");
+  useEffect(() => {
+    let alive = true;
+    Promise.resolve(connector.client.rpc("tsk_uso_armazenamento"))
+      .then(({ data, error }) => {
+        if (!alive) return;
+        if (error || !data) setErro("indisponível (sem conexão?)");
+        else setUso(data as Uso);
+      })
+      .catch(() => alive && setErro("indisponível (sem conexão?)"));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  const built = new Date(__BUILD_DATE__).toLocaleString("pt-BR", {
+    dateStyle: "short",
+    timeStyle: "short",
+  });
+  return (
+    <div className="sysinfo">
+      <div>
+        <strong>Versão {__APP_VERSION__}</strong>
+        {__APP_COMMIT__ && <small> · commit {__APP_COMMIT__}</small>}
+        <small> · gerada em {built}</small>
+      </div>
+      <div>
+        <strong>Espaço utilizado no servidor</strong>{" "}
+        {uso ? (
+          <>
+            <div>
+              Dados (tarefas, pastas, anexos — registros):{" "}
+              {formatBytes(uso.dados_bytes)}
+            </div>
+            <div>
+              Arquivos hospedados: {formatBytes(uso.arquivos_bytes)} (
+              {uso.arquivos_qtd} arquivo(s))
+            </div>
+            <div>
+              <strong>
+                Total: {formatBytes(uso.dados_bytes + uso.arquivos_bytes)}
+              </strong>
+            </div>
+          </>
+        ) : (
+          <small>{erro || "calculando…"}</small>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export default function SettingsDialog({ onClose }: Props) {
   const [s, setS] = useState<Settings>(getSettings);
   const [texts, setTexts] = useState<Record<string, string>>(() =>
@@ -106,6 +169,8 @@ export default function SettingsDialog({ onClose }: Props) {
             Fechar
           </button>
         </div>
+
+        <SystemInfo />
 
         <div className="settings-grid" style={{ marginTop: 12 }}>
           {COLORS.map(({ key, label, hint }) => (

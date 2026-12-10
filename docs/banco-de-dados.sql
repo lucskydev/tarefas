@@ -93,3 +93,7 @@ create policy tsk_attachments_owner on public.tsk_attachments for all using (use
 -- Storage: bucket PRIVADO "tsk-anexos" (limite 25 MB por arquivo, sem restrição de tipo MIME).
 -- Policies em storage.objects (select/insert/update/delete): o 1º segmento do caminho deve ser o auth.uid() do usuário:
 --   bucket_id = 'tsk-anexos' and (storage.foldername(name))[1] = (select auth.uid())::text
+
+-- Função de uso de espaço (Configurações): SECURITY INVOKER, executável só por "authenticated".
+--   public.tsk_uso_armazenamento() -> json {dados_bytes, arquivos_bytes, arquivos_qtd, itens}
+--   dados_bytes = soma de pg_total_relation_size das 3 tabelas tsk_*; arquivos = objetos do bucket tsk-anexos (RLS do Storage).

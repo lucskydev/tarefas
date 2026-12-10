@@ -99,6 +99,10 @@ Janela flutuante. Dois relatórios: **Tarefas e eventos** (padrão; botões incl
 ### Configurações de aparência (`components/SettingsDialog.tsx`, `lib/theme.ts`)
 Somente tema escuro. Cores personalizáveis (digitando `R, G, B` ou `#rrggbb`, ou seletor): destaque, contornos, fundo da tela, fundo das janelas, fundo dos campos, cor dos eventos, texto. Fonte (8 pré-definidas + nome livre), estilo (normal/negrito/itálico), tamanho 11–20 px. Guardado em `localStorage["tsk-settings"]` **por aparelho** (não sincroniza). Padrões: destaque `#006482`, contornos `#505050`, tela `#141414`, janelas `#232323`, campos `#464646`, eventos `#c9892b`, texto `#ffffff`, tamanho 13. Aplicado por variáveis CSS (`--accent`, `--line`, `--bg`, `--card`, `--field`, `--event`, `--text`, `--ff`, `--fs`…). Todos os botões/campos têm a mesma altura (`--ctl-h: 26px`).
 
+### Layout fixo no site e informações do sistema
+- **Só no site (não no APK), em larguras >700 px**: classe `web-fixed` no `<html>` (`main.tsx`). Cabeçalho e calendário ficam fixos; menu lateral, lista e painel de edição rolam sozinhos, com barra de rolagem de 4 px. Em celular (largura estreita) a página rola normalmente.
+- **Configurações** mostra, antes da personalização: **versão em execução** (`1.0.<nº da execução do GitHub Actions>`, commit e data de geração, injetados pelo Vite como `__APP_VERSION__`, `__APP_COMMIT__`, `__BUILD_DATE__`) e o **espaço usado no servidor só por este sistema** (dados das tabelas `tsk_*` + arquivos do bucket `tsk-anexos`), obtido pela função SQL `public.tsk_uso_armazenamento()` (SECURITY INVOKER, só `authenticated`; exige internet).
+
 ### Outros
 Login por e-mail/senha (`Login.tsx`); abre offline mesmo com token expirado (`readStoredUserId`); `UpdatePrompt.tsx` avisa nova versão do PWA; ícones monocromáticos em `components/icons.tsx` (todos 18 px; catálogo `FOLDER_ICONS` usado por pastas e notas).
 

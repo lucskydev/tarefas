@@ -1,3 +1,4 @@
+import { Capacitor } from "@capacitor/core";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { PowerSyncContext } from "@powersync/react";
@@ -8,6 +9,9 @@ import "./styles.css";
 import { applySettings, getSettings } from "./lib/theme";
 
 applySettings(getSettings(), false);
+// Só no site: cabeçalho fixo e rolagem própria em cada coluna (ver styles.css).
+if (!Capacitor.isNativePlatform())
+  document.documentElement.classList.add("web-fixed");
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

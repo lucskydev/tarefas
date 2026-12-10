@@ -1319,3 +1319,90 @@ b.tk {
   gap: 6px;
   align-items: center;
 }
+
+/* Configurações: versão e espaço usado */
+.sysinfo {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.sysinfo small {
+  color: var(--muted);
+}
+
+/* Calendário mais condensado e centralizado (mesmo tamanho de janela) */
+.calendar-panel {
+  justify-items: center;
+}
+.cal-month {
+  width: 100%;
+}
+.cal-month h3 {
+  text-align: center;
+}
+.cal-grid {
+  grid-template-columns: repeat(7, 32px);
+  gap: 0;
+  justify-content: center;
+}
+.cal-day {
+  min-height: 30px;
+  padding: 2px 0 1px;
+}
+.cal-legend {
+  justify-content: center;
+}
+
+/* SITE (não no app): cabeçalho e calendário fixos; cada coluna rola sozinha, com barra bem fina */
+@media (min-width: 701px) {
+  html.web-fixed,
+  html.web-fixed body,
+  html.web-fixed #root,
+  html.web-fixed .app {
+    height: 100%;
+    overflow: hidden;
+  }
+  html.web-fixed .app {
+    display: flex;
+    flex-direction: column;
+  }
+  html.web-fixed header {
+    flex: 0 0 auto;
+  }
+  html.web-fixed .layout {
+    flex: 1 1 0;
+    min-height: 0;
+    width: 100%;
+    align-items: stretch;
+    grid-template-rows: minmax(0, 1fr);
+    box-sizing: border-box;
+  }
+  html.web-fixed .layout > * {
+    min-height: 0;
+    max-height: none;
+    overflow-y: auto;
+    position: static;
+  }
+  html.web-fixed .calendar-panel {
+    overflow-y: hidden;
+    align-self: start;
+  }
+  html.web-fixed * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--line) transparent;
+  }
+  html.web-fixed *::-webkit-scrollbar {
+    width: 4px;
+    height: 4px;
+  }
+  html.web-fixed *::-webkit-scrollbar-thumb {
+    background: var(--line);
+    border-radius: 2px;
+  }
+  html.web-fixed *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}

@@ -2,6 +2,7 @@ import { useQuery } from "@powersync/react";
 import type { TskTask } from "../lib/schema";
 import { parseLinks, parsePlaces } from "../lib/tasks";
 import { mapsUrl } from "../lib/files-utils";
+import { plainFirstLine } from "../lib/markdown";
 import { dueInfo, dueParts, localDateStr } from "../lib/due";
 import { isFolderId, type FolderSelection } from "./Folders";
 import {
@@ -304,10 +305,10 @@ export default function Tasks({
                     </span>
                   )}
                 </div>
-                {t.description?.split(/\r?\n/)[0].trim() && (
+                {plainFirstLine(t.description) && (
                   <div className="line2">
                     <span className="desc">
-                      {t.description.split(/\r?\n/)[0]}
+                      {plainFirstLine(t.description)}
                     </span>
                   </div>
                 )}

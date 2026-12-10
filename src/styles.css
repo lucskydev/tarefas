@@ -1406,3 +1406,95 @@ b.tk {
     background: transparent;
   }
 }
+
+/* 4 meses em 2 colunas */
+.cal-months {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(196px, 1fr));
+  gap: 14px 10px;
+  width: 100%;
+}
+.cal-grid {
+  grid-template-columns: repeat(7, 28px);
+}
+.time24 select {
+  width: auto;
+  padding: 0 4px;
+}
+.desc-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-bottom: 4px;
+}
+.desc-toolbar .spacer {
+  flex: 1;
+}
+.desc-toolbar .icon-btn {
+  min-width: 28px;
+  padding: 2px 4px;
+}
+.desc-toolbar .icon-btn.on {
+  color: var(--accent);
+}
+.md-view {
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 6px 10px;
+  background: var(--field);
+}
+.md-view p {
+  margin: 0 0 6px;
+}
+.md-view ul,
+.md-view ol {
+  margin: 2px 0;
+  padding-left: 20px;
+}
+.md-view hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 8px 0;
+}
+.md-view h4 {
+  margin: 6px 0 4px;
+}
+.ctx-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+}
+.ctx-menu {
+  position: fixed;
+  z-index: 91;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 4px;
+  display: grid;
+  min-width: 210px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+}
+.ctx-menu button {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  padding: 5px 8px;
+}
+.ctx-menu button:hover {
+  background: var(--field);
+}
+.ctx-menu small {
+  padding: 4px 8px 2px;
+  color: var(--muted);
+  font-size: 0.68rem;
+}
+.ctx-ico {
+  width: 18px;
+  display: inline-flex;
+  justify-content: center;
+}

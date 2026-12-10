@@ -152,3 +152,8 @@ Login por e-mail/senha (`Login.tsx`); abre offline mesmo com token expirado (`re
 - A restauração é só "mesclar" (não há "substituir tudo"); lixeira sem limpeza automática.
 - Chave de assinatura do APK versionada no repositório (aceitável para uso pessoal; ideal: segredo do GitHub).
 - Backup/restauração só no site.
+
+## Atualização: calendário, hora 24h e formatação da descrição
+- Calendário (site, telas largas): 4 meses (anterior, atual, próximo e o seguinte), em grade de 2 colunas.
+- Hora no painel de edição: `TimeField` (selects 00–23 / 00–59), sempre 24h.
+- Descrição (tarefas, eventos, notas): `DescriptionField` com botões, Ctrl+B, Tab/Shift+Tab em listas, Enter continua lista, menu do botão direito (Shift+direito = menu do navegador) e prévia. Texto guardado em Markdown simples (`**negrito**`, `- item`, `1. item`, recuo de 2 espaços, `---`, `# título`). Renderização segura em `src/lib/markdown.ts`; a lista mostra a 1ª linha sem marcadores (`plainFirstLine`).

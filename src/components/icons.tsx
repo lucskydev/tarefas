@@ -52,7 +52,12 @@ import {
   Hourglass,
   Image,
   Link,
+  ArrowLeftToLine,
+  ArrowRightToLine,
+  Eye,
+  List,
   ListTodo,
+  SeparatorHorizontal,
   LogOut,
   MapPin,
   Menu,
@@ -160,3 +165,8 @@ export const FOLDER_ICONS: Record<
 };
 export const IcoSettings = w(Settings);
 export const IcoEvent = w(CalendarDays);
+export const IcoBullet = w(List);
+export const IcoIndent = w(ArrowRightToLine);
+export const IcoOutdent = w(ArrowLeftToLine);
+export const IcoRule = w(SeparatorHorizontal);
+export const IcoPreview = w(Eye);

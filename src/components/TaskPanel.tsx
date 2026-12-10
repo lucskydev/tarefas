@@ -16,6 +16,8 @@ import { mapsUrl, parseCoords } from "../lib/files-utils";
 import { FOLDER_ICONS, IcoCheck } from "./icons";
 import Attachments from "./Attachments";
 import DateField from "./DateField";
+import DescriptionField from "./DescriptionField";
+import TimeField from "./TimeField";
 import { IcoLink, IcoPin } from "./icons";
 
 type Row = TskTask & { id: string };
@@ -475,22 +477,11 @@ function PanelForm({
                 </label>
               )}
               {dueDate && hasTime && (
-                <input
-                  type="time"
-                  value={dueTime}
-                  onChange={(e) => setDueTime(e.target.value)}
-                />
+                <TimeField value={dueTime} onChange={setDueTime} />
               )}
             </div>
           )}
-          <label className="desc-label">
-            Descrição
-            <textarea
-              className="desc-area"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-            />
-          </label>
+          <DescriptionField value={description} onChange={setDescription} />
           <fieldset className="location">
             <legend>Links</legend>
             {links.map((l, i) => (

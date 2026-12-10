@@ -49,62 +49,64 @@ export default function CalendarPanel() {
     (r.is_event ? events : tasks).add(key(p.y, p.m, p.d));
   }
 
-  const months = [0, 1].map(
+  const months = [-1, 0, 1, 2].map(
     (i) => new Date(now.getFullYear(), now.getMonth() + i, 1),
   );
 
   return (
     <aside className="calendar-panel card" aria-label="Calendário">
-      {months.map((first) => {
-        const y = first.getFullYear();
-        const m = first.getMonth();
-        const days = new Date(y, m + 1, 0).getDate();
-        const cells: (number | null)[] = [
-          ...Array(first.getDay()).fill(null),
-          ...Array.from({ length: days }, (_, i) => i + 1),
-        ];
-        return (
-          <section key={`${y}-${m}`} className="cal-month">
-            <h3>
-              {MONTHS[m]} de {y}
-            </h3>
-            <div className="cal-grid">
-              {WEEK.map((w, i) => (
-                <span key={`w${i}`} className="cal-wd">
-                  {w}
-                </span>
-              ))}
-              {cells.map((d, i) => {
-                if (d === null) return <span key={`e${i}`} />;
-                const k = key(y, m, d);
-                const isToday =
-                  d === now.getDate() &&
-                  m === now.getMonth() &&
-                  y === now.getFullYear();
-                const ev = events.has(k);
-                const tk = tasks.has(k);
-                return (
-                  <span
-                    key={k}
-                    className={`cal-day${isToday ? " today" : ""}`}
-                    title={
-                      [ev && "evento", tk && "tarefa"]
-                        .filter(Boolean)
-                        .join(" e ") || undefined
-                    }
-                  >
-                    {d}
-                    <i className="cal-marks">
-                      {ev && <b className="ev" />}
-                      {tk && <b className="tk" />}
-                    </i>
+      <div className="cal-months">
+        {months.map((first) => {
+          const y = first.getFullYear();
+          const m = first.getMonth();
+          const days = new Date(y, m + 1, 0).getDate();
+          const cells: (number | null)[] = [
+            ...Array(first.getDay()).fill(null),
+            ...Array.from({ length: days }, (_, i) => i + 1),
+          ];
+          return (
+            <section key={`${y}-${m}`} className="cal-month">
+              <h3>
+                {MONTHS[m]} de {y}
+              </h3>
+              <div className="cal-grid">
+                {WEEK.map((w, i) => (
+                  <span key={`w${i}`} className="cal-wd">
+                    {w}
                   </span>
-                );
-              })}
-            </div>
-          </section>
-        );
-      })}
+                ))}
+                {cells.map((d, i) => {
+                  if (d === null) return <span key={`e${i}`} />;
+                  const k = key(y, m, d);
+                  const isToday =
+                    d === now.getDate() &&
+                    m === now.getMonth() &&
+                    y === now.getFullYear();
+                  const ev = events.has(k);
+                  const tk = tasks.has(k);
+                  return (
+                    <span
+                      key={k}
+                      className={`cal-day${isToday ? " today" : ""}`}
+                      title={
+                        [ev && "evento", tk && "tarefa"]
+                          .filter(Boolean)
+                          .join(" e ") || undefined
+                      }
+                    >
+                      {d}
+                      <i className="cal-marks">
+                        {ev && <b className="ev" />}
+                        {tk && <b className="tk" />}
+                      </i>
+                    </span>
+                  );
+                })}
+              </div>
+            </section>
+          );
+        })}
+      </div>
       <p className="cal-legend">
         <b className="ev" /> evento <b className="tk" /> tarefa
       </p>

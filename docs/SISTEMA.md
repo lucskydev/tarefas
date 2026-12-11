@@ -162,3 +162,8 @@ Login por e-mail/senha (`Login.tsx`); abre offline mesmo com token expirado (`re
 - Calendário: 4 meses em grade 2 x 2 ocupando a largura da janela.
 - Descrição: além de negrito/lista/recuo/linha, agora itálico (`*x*`, Ctrl+I), tachado (`~~x~~`), código (`` `x` ``), citação (`> `), lista numerada, `- [ ]`/`- [x]` (tarefas), tabela (`| a | b |` + linha `|---|---|`), link `[texto](https://…)` e tamanhos (`#`, `##`, `###`). Seletor "Tamanho" na barra e no menu do botão direito.
 - Recuo: linhas comuns (fora de listas) com espaços no início agora aparecem recuadas na visualização; Tab/Shift+Tab recuam/desrecuam qualquer linha.
+
+## Atualização: eventos recorrentes, dia da semana no relatório, prévia da descrição
+- Eventos aceitam recorrência (mensal/semestral/anual), p.ex. aniversários e feriados. Como evento não é concluído, `rollRecurringEvents()` (`lib/tasks.ts`, roda ao abrir e a cada hora) avança a data do evento para a próxima ocorrência quando o dia já passou (a data original não é guardada).
+- Relatório de tarefas/eventos (e CSV): data seguida do dia da semana abreviado (`fmtDue`).
+- Prévia da descrição: marcadores/numeração de listas e linha horizontal corrigidos (o CSS global `ul{list-style:none}` os escondia).

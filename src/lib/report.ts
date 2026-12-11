@@ -50,9 +50,13 @@ export function fmtDate(iso: string | null): string {
 export function fmtDue(iso: string | null, hasTime: number | null): string {
   if (!iso) return "";
   const d = new Date(iso);
+  const wd = (tz?: "UTC") =>
+    d
+      .toLocaleDateString("pt-BR", { weekday: "short", timeZone: tz })
+      .replace(".", "");
   return hasTime
-    ? d.toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })
-    : d.toLocaleDateString("pt-BR", { timeZone: "UTC" });
+    ? `${d.toLocaleDateString("pt-BR")} ${wd()}, ${d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`
+    : `${d.toLocaleDateString("pt-BR", { timeZone: "UTC" })} ${wd("UTC")}`;
 }
 
 const MONTH_NAMES = [

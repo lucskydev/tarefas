@@ -5,7 +5,7 @@ import type { TskTask } from "./schema";
 export type Priority = "baixa" | "normal" | "alta";
 export type Recurrence = "mensal" | "semestral" | "anual";
 
-import { dueParts } from "./due";
+import { dueParts, localDateStr } from "./due";
 const nowIso = () => new Date().toISOString();
 
 export interface Place {
@@ -307,4 +307,28 @@ export function buildDueIso(date: string, time: string | null): string {
   return time
     ? new Date(`${date}T${time}`).toISOString()
     : `${date}T00:00:00.000Z`;
+}
+
+// Eventos recorrentes (aniversários, feriados): quando a data já passou, avança para a próxima ocorrência.
+export async function rollRecurringEvents() {
+  const rows = await db.getAll<TskTask>(
+    `SELECT * FROM tsk_tasks WHERE is_event = 1 AND recurrence IS NOT NULL AND deleted_at IS NULL AND due_at IS NOT NULL`,
+  );
+  const today = localDateStr();
+  for (const r of rows) {
+    const step = MONTHS[r.recurrence as Recurrence];
+    if (!step) continue;
+    const dayOf = (iso: string) => {
+      const p = dueParts(iso, r.due_has_time);
+      return `${p.y}-${String(p.m + 1).padStart(2, "0")}-${String(p.d).padStart(2, "0")}`;
+    };
+    if (dayOf(r.due_at!) >= today) continue;
+    let next = r.due_at!;
+    for (let k = 1; k < 1200 && dayOf(next) < today; k++)
+      next = addMonths(r.due_at!, k * step, r.due_has_time);
+    await db.execute(
+      `UPDATE tsk_tasks SET due_at = ?, updated_at = ? WHERE id = ?`,
+      [next, nowIso(), r.id],
+    );
+  }
 }

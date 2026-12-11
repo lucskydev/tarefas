@@ -1589,3 +1589,30 @@ b.tk {
   font-size: 0.9rem;
   margin-bottom: 6px;
 }
+
+/* Visualização formatada: marcadores/numeração e linha horizontal visíveis */
+.md-view ul,
+.md-view ol {
+  display: block;
+  padding-left: 24px;
+}
+.md-view ul {
+  list-style: disc;
+}
+.md-view ul ul {
+  list-style: circle;
+}
+.md-view ol {
+  list-style: decimal;
+}
+.md-view li {
+  display: list-item;
+}
+.md-view li.task {
+  list-style: none;
+}
+.md-view hr {
+  border: 0;
+  border-top: 2px solid color-mix(in srgb, var(--text) 60%, transparent);
+  margin: 10px 0;
+}

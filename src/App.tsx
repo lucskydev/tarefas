@@ -14,6 +14,7 @@ import BackupButton from "./components/BackupButton";
 import RestoreButton from "./components/RestoreButton";
 import Report from "./components/Report";
 import CalendarPanel from "./components/CalendarPanel";
+import { rollRecurringEvents } from "./lib/tasks";
 import { isNative } from "./lib/native-files";
 import SettingsDialog from "./components/SettingsDialog";
 import { clearWidget, startWidgetSync } from "./lib/widget-sync";
@@ -124,10 +125,16 @@ export default function App() {
       console.error("Falha ao iniciar a sincronização", e),
     );
     const stopUploader = startUploader(); // envia anexos pendentes quando houver internet
+    rollRecurringEvents().catch(() => {});
+    const rollTimer = setInterval(
+      () => rollRecurringEvents().catch(() => {}),
+      3600_000,
+    );
     const stopWidget = startWidgetSync(); // mantém o widget do Android atualizado
     return () => {
       stopUploader();
       stopWidget();
+      clearInterval(rollTimer);
     };
   }, [userId]);
 

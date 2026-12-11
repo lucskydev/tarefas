@@ -210,7 +210,7 @@ function PanelForm({
       priority: isEvent ? ("normal" as Priority) : priority,
       dueAt,
       dueHasTime: !isNote && !!dueDate && hasTime,
-      recurrence: isNote || isEvent ? null : recurrence || null,
+      recurrence: isNote ? null : recurrence || null,
       link: allLinks.join("\n"),
       places,
       isNote,
@@ -383,7 +383,7 @@ function PanelForm({
                 </select>
               </label>
             )}
-            {!isNote && !isEvent && (
+            {!isNote && (
               <label>
                 Recorrência
                 <select

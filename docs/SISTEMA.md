@@ -172,3 +172,8 @@ Login por e-mail/senha (`Login.tsx`); abre offline mesmo com token expirado (`re
 - No painel de edição, a Descrição é sempre exibida formatada; o botão de lápis abre uma janela sobre as demais (`DescriptionField.tsx`) com a barra de formatação, alinhamento, emojis e o textarea. Esc/Fechar volta à visualização.
 - Alinhamento: prefixo de linha `::centro ` ou `::direita ` (esquerda = sem prefixo), tratado em `lib/markdown.ts`.
 - Relatórios mostram a descrição formatada (`renderMarkdown`); CSV continua com o texto cru.
+
+## Atualização: widget com atualização automática; relatório; recorrência em eventos
+- Widget: o app agora envia ao widget **dados brutos** (título, prioridade, evento, recorrência, ano/mês/dia e hora) de tudo até 20 dias à frente (`widget-sync.ts`). O cálculo de "Hoje/Amanhã/Atrasada", filtro (tarefas: atrasadas até +2 dias e sem data; eventos: hoje até +2 dias), ordenação e blocos é feito em Java (`WidgetData.java`) a cada desenho do widget. Atualização sem abrir o app: `updatePeriodMillis` = 4 h, alarme inexato (virada do dia 00:05 ou 4 h, o que vier antes, em `TarefasWidgetProvider.scheduleAlarms`) e receptores de DATE_CHANGED/TIME_SET/TIMEZONE_CHANGED/BOOT_COMPLETED.
+- Relatório: coluna "Prazo" removida; a coluna Data traz o dia da semana abreviado (`fmtRef`). CSV também.
+- Lista: eventos recorrentes mostram o ícone de recorrência.

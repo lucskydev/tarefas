@@ -2,13 +2,12 @@
 // Só faz algo dentro do app Android; no navegador não tem efeito.
 import { Capacitor, registerPlugin } from "@capacitor/core";
 import { db } from "./powersync-db";
-import { dueInfo, dueParts, localDateStr } from "./due";
+import { dueParts } from "./due";
 
 interface WidgetBridge {
   setTasks(opts: { json: string }): Promise<void>;
 }
 
-const MAX_ITEMS = 40;
 const bridge = Capacitor.isNativePlatform()
   ? registerPlugin<WidgetBridge>("WidgetBridge")
   : null;
@@ -31,14 +30,13 @@ export function startWidgetSync(): () => void {
 
   async function push() {
     try {
-      const end = new Date();
-      end.setHours(0, 0, 0, 0);
-      end.setDate(end.getDate() + 3);
-      const today = localDateStr(0);
-      const startToday = new Date();
-      startToday.setHours(0, 0, 0, 0);
-      // Mesma regra de "Próximas Tarefas" no app: tarefas vencidas/hoje/próximos 2 dias/sem data
-      // e eventos de hoje até daqui a 2 dias (antes das tarefas do mesmo dia).
+      // Envia DADOS BRUTOS (datas) de tudo que pode aparecer nos próximos dias; o widget calcula
+      // "Hoje/Amanhã/Atrasada" e os blocos sozinho ao ser desenhado (correto mesmo sem abrir o app).
+      const limit = new Date();
+      limit.setHours(0, 0, 0, 0);
+      limit.setDate(limit.getDate() + 20);
+      const lim =
+        limit.getFullYear() * 10000 + limit.getMonth() * 100 + limit.getDate();
       const found = await db.getAll<{
         title: string;
         priority: string;
@@ -49,69 +47,37 @@ export function startWidgetSync(): () => void {
       }>(
         `SELECT title, priority, due_at, due_has_time, recurrence, coalesce(is_event, 0) AS is_event FROM tsk_tasks
           WHERE deleted_at IS NULL AND completed_at IS NULL AND coalesce(is_note, 0) = 0
-            AND (
-              (coalesce(is_event, 0) = 0 AND (due_at IS NULL
-                 OR (coalesce(due_has_time, 0) = 0 AND date(due_at) <= ?) OR (due_has_time = 1 AND due_at < ?)))
-              OR (is_event = 1 AND due_at IS NOT NULL
-                 AND ((coalesce(due_has_time, 0) = 0 AND date(due_at) >= ? AND date(due_at) <= ?)
-                   OR (due_has_time = 1 AND due_at >= ? AND due_at < ?)))
-            )
           ORDER BY (due_at IS NULL), due_at,
                    CASE priority WHEN 'alta' THEN 0 WHEN 'normal' THEN 1 ELSE 2 END, created_at`,
-        [
-          localDateStr(2),
-          end.toISOString(),
-          today,
-          localDateStr(2),
-          startToday.toISOString(),
-          end.toISOString(),
-        ],
       );
-      const dayKey = (r: {
-        due_at: string | null;
-        due_has_time: number | null;
-      }) => {
-        if (!r.due_at) return Number.MAX_SAFE_INTEGER;
+      const rows = found.flatMap((r) => {
+        if (!r.due_at)
+          return r.is_event
+            ? []
+            : [
+                {
+                  title: r.title,
+                  priority: r.priority ?? "normal",
+                  event: false,
+                  rec: r.recurrence ?? "",
+                },
+              ];
         const p = dueParts(r.due_at, r.due_has_time);
-        return p.y * 10000 + p.m * 100 + p.d;
-      };
-      const rows = found
-        .sort(
-          (a, b) =>
-            dayKey(a) - dayKey(b) || (b.is_event ?? 0) - (a.is_event ?? 0),
-        )
-        .slice(0, MAX_ITEMS);
-      const group = (r: (typeof rows)[number]) => {
-        const d = dueInfo(r.due_at, r.due_has_time);
-        return !d
-          ? "sem-data"
-          : d.diff < 0
-            ? "atrasadas"
-            : d.diff === 0
-              ? "hoje"
-              : d.diff === 1
-                ? "amanha"
-                : "depois";
-      };
-      const json = JSON.stringify(
-        rows.map((r, i) => {
-          const d = dueInfo(r.due_at, r.due_has_time);
-          const due = d
-            ? `${r.recurrence ? "🔁 " : ""}${d.text}`
-            : r.recurrence
-              ? "🔁"
-              : "";
-          const block = i > 0 && group(rows[i - 1]) !== group(r);
-          return {
+        if (p.y * 10000 + p.m * 100 + p.d > lim) return [];
+        return [
+          {
             title: r.title,
             priority: r.priority ?? "normal",
-            due,
-            tone: r.is_event ? "normal" : (d?.tone ?? "normal"),
             event: !!r.is_event,
-            block,
-          };
-        }),
-      );
+            rec: r.recurrence ?? "",
+            y: p.y,
+            m: p.m,
+            d: p.d,
+            ...(r.due_has_time ? { hh: p.hh, mm: p.mm } : {}),
+          },
+        ];
+      });
+      const json = JSON.stringify(rows);
       if (json !== last && !stopped) {
         last = json;
         await b.setTasks({ json });

@@ -100,8 +100,17 @@ export function refDate(r: ReportRow): string | null {
   return `${d.y}-${p2(d.m + 1)}-${p2(d.d)}`;
 }
 
-export const fmtRef = (ref: string | null | undefined) =>
-  ref ? `${ref.slice(8, 10)}/${ref.slice(5, 7)}/${ref.slice(0, 4)}` : "";
+const WEEKDAYS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+export const fmtRef = (ref: string | null | undefined) => {
+  if (!ref) return "";
+  const wd =
+    WEEKDAYS[
+      new Date(
+        Date.UTC(+ref.slice(0, 4), +ref.slice(5, 7) - 1, +ref.slice(8, 10)),
+      ).getUTCDay()
+    ];
+  return `${ref.slice(8, 10)}/${ref.slice(5, 7)}/${ref.slice(0, 4)} ${wd}`;
+};
 
 // Mantém a ordem de entrada (a lista já vem ordenada por data).
 export function groupRows(rows: ReportRow[], mode: GroupMode): Group[] {
@@ -154,7 +163,6 @@ export function buildCsv(rows: ReportRow[]): string {
     "Título",
     "Pasta",
     "Prioridade",
-    "Prazo",
     "Recorrência",
     "Descrição",
     "Link",
@@ -168,7 +176,6 @@ export function buildCsv(rows: ReportRow[]): string {
         r.title ?? "",
         r.folder_name ?? "",
         r.priority ?? "",
-        fmtDue(r.due_at, r.due_has_time),
         r.recurrence ?? "",
         r.description ?? "",
         (r.link ?? "").replace(/\r?\n/g, " | "),

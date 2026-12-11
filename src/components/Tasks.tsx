@@ -244,6 +244,14 @@ export default function Tasks({
                 {t.title}
               </button>
               {itemIcons(t)}
+              {t.recurrence && (
+                <span
+                  className="rec-icon"
+                  title={`Recorrente (${t.recurrence})`}
+                >
+                  <IcoRepeat />
+                </span>
+              )}
               {due(t) && <span className="ev-due">{due(t)!.text}</span>}
               <button className="icon" title="Apagar" onClick={() => remove(t)}>
                 <IcoX />

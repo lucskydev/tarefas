@@ -6,23 +6,63 @@ import android.appwidget.AppWidgetProvider;
 import android.content.Context;
 import android.content.Intent;
 import android.widget.RemoteViews;
-import org.json.JSONArray;
 
 public class TarefasWidgetProvider extends AppWidgetProvider {
 
     @Override
     public void onUpdate(Context context, AppWidgetManager mgr, int[] ids) {
+        mgr.notifyAppWidgetViewDataChanged(ids, R.id.widget_list);
         updateAll(context, mgr, ids);
+        scheduleAlarms(context);
     }
 
+    static final String ACTION_REFRESH = "dev.lucsky.tarefas.WIDGET_REFRESH";
+
     static int countTasks(Context ctx) {
-        try {
-            String json = ctx.getSharedPreferences(WidgetBridgePlugin.PREFS, Context.MODE_PRIVATE)
-                .getString(WidgetBridgePlugin.KEY_TASKS, "[]");
-            return new JSONArray(json).length();
-        } catch (Exception e) {
-            return 0;
+        return WidgetData.build(ctx).size();
+    }
+
+    // Redesenha o widget com a data de agora (chamado por alarmes e pelo sistema, sem abrir o app).
+    static void refresh(Context ctx) {
+        AppWidgetManager mgr = AppWidgetManager.getInstance(ctx);
+        int[] ids = mgr.getAppWidgetIds(new android.content.ComponentName(ctx, TarefasWidgetProvider.class));
+        if (ids.length > 0) {
+            mgr.notifyAppWidgetViewDataChanged(ids, R.id.widget_list);
+            updateAll(ctx, mgr, ids);
         }
+        scheduleAlarms(ctx);
+    }
+
+    // Alarme da virada do dia (00:05) e alarme a cada 4 horas. Inexatos: não exigem permissão especial.
+    static void scheduleAlarms(Context ctx) {
+        android.app.AlarmManager am = (android.app.AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
+        if (am == null) return;
+        Intent i = new Intent(ctx, TarefasWidgetProvider.class).setAction(ACTION_REFRESH);
+        PendingIntent pi = PendingIntent.getBroadcast(ctx, 1, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        java.util.Calendar c = java.util.Calendar.getInstance();
+        long now = c.getTimeInMillis();
+        c.add(java.util.Calendar.DAY_OF_MONTH, 1);
+        c.set(java.util.Calendar.HOUR_OF_DAY, 0);
+        c.set(java.util.Calendar.MINUTE, 5);
+        c.set(java.util.Calendar.SECOND, 0);
+        long midnight = c.getTimeInMillis();
+        long next = Math.min(midnight, now + 4L * 3600_000L);
+        am.set(android.app.AlarmManager.RTC, next, pi);
+    }
+
+    @Override
+    public void onReceive(Context context, Intent intent) {
+        super.onReceive(context, intent);
+        String a = intent.getAction();
+        if (ACTION_REFRESH.equals(a) || Intent.ACTION_DATE_CHANGED.equals(a) || Intent.ACTION_TIME_CHANGED.equals(a)
+            || Intent.ACTION_TIMEZONE_CHANGED.equals(a) || Intent.ACTION_BOOT_COMPLETED.equals(a)) {
+            refresh(context);
+        }
+    }
+
+    @Override
+    public void onEnabled(Context context) {
+        scheduleAlarms(context);
     }
 
     static void updateAll(Context ctx, AppWidgetManager mgr, int[] ids) {

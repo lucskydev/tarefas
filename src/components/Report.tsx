@@ -6,7 +6,6 @@ import {
   countByPriority,
   downloadCsv,
   fmtRef,
-  fmtDue,
   groupRows,
   kindLabel,
   monthRange,
@@ -322,7 +321,6 @@ export default function Report() {
                   <th>Título</th>
                   {mode !== "pasta" && <th>Pasta</th>}
                   {kind === "tarefas" && <th>Prior.</th>}
-                  {kind === "tarefas" && <th>Prazo</th>}
                 </tr>
               </thead>
               <tbody>
@@ -352,9 +350,6 @@ export default function Report() {
                     )}
                     {kind === "tarefas" && (
                       <td>{r.is_event ? "" : r.priority}</td>
-                    )}
-                    {kind === "tarefas" && (
-                      <td>{fmtDue(r.due_at, r.due_has_time)}</td>
                     )}
                   </tr>
                 ))}

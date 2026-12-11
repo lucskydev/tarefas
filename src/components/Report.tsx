@@ -1,3 +1,4 @@
+import { renderMarkdown } from "../lib/markdown";
 import { useMemo, useState } from "react";
 import { useQuery } from "@powersync/react";
 import type { TskFolder } from "../lib/schema";
@@ -339,15 +340,11 @@ export default function Report() {
                       )}
                       {r.description && (
                         <div
-                          className="desc"
-                          style={
-                            kind === "notas"
-                              ? { whiteSpace: "pre-wrap" }
-                              : undefined
-                          }
-                        >
-                          {r.description}
-                        </div>
+                          className="desc md-view md-inline"
+                          dangerouslySetInnerHTML={{
+                            __html: renderMarkdown(r.description),
+                          }}
+                        />
                       )}
                     </td>
                     {mode !== "pasta" && (

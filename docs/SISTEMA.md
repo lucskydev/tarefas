@@ -167,3 +167,8 @@ Login por e-mail/senha (`Login.tsx`); abre offline mesmo com token expirado (`re
 - Eventos aceitam recorrência (mensal/semestral/anual), p.ex. aniversários e feriados. Como evento não é concluído, `rollRecurringEvents()` (`lib/tasks.ts`, roda ao abrir e a cada hora) avança a data do evento para a próxima ocorrência quando o dia já passou (a data original não é guardada).
 - Relatório de tarefas/eventos (e CSV): data seguida do dia da semana abreviado (`fmtDue`).
 - Prévia da descrição: marcadores/numeração de listas e linha horizontal corrigidos (o CSS global `ul{list-style:none}` os escondia).
+
+## Atualização: descrição em modo visualização
+- No painel de edição, a Descrição é sempre exibida formatada; o botão de lápis abre uma janela sobre as demais (`DescriptionField.tsx`) com a barra de formatação, alinhamento, emojis e o textarea. Esc/Fechar volta à visualização.
+- Alinhamento: prefixo de linha `::centro ` ou `::direita ` (esquerda = sem prefixo), tratado em `lib/markdown.ts`.
+- Relatórios mostram a descrição formatada (`renderMarkdown`); CSV continua com o texto cru.

@@ -60,6 +60,10 @@ import {
   Italic,
   Link2,
   ListOrdered,
+  AlignCenter,
+  AlignLeft,
+  AlignRight,
+  Smile,
   ListTodo,
   Quote,
   Strikethrough,
@@ -184,3 +188,7 @@ export const IcoQuote = w(Quote);
 export const IcoOrdered = w(ListOrdered);
 export const IcoTable = w(Table);
 export const IcoLinkMd = w(Link2);
+export const IcoAlignL = w(AlignLeft);
+export const IcoAlignC = w(AlignCenter);
+export const IcoAlignR = w(AlignRight);
+export const IcoSmile = w(Smile);

@@ -29,6 +29,12 @@ function inline(raw: string): string {
   return s.replace(/\u0000(\d+)\u0000/g, (_, i) => codes[+i]);
 }
 
+const ALIGN = /^::(centro|direita|esquerda) ?/;
+const AL_CSS: Record<string, string> = {
+  centro: "center",
+  direita: "right",
+  esquerda: "left",
+};
 const LIST = /^(\s*)([-*+]|\d+\.)\s+(.*)$/;
 const RULE = /^\s*([-*_])(\s*\1){2,}\s*$/;
 const ROW = /^\s*\|.*\|\s*$/;
@@ -46,19 +52,35 @@ export function renderMarkdown(text: string): string {
   let html = "";
   const stack: { tag: "ul" | "ol"; indent: number }[] = [];
   let para: string[] = [];
+  let paraAl: (string | null)[] = [];
+  let al: string | null = null;
+  const alStyle = (extra = "") => {
+    const st = (al ? `text-align:${al};` : "") + extra;
+    return st ? ` style="${st}"` : "";
+  };
   const flushPara = () => {
-    for (const l of para) {
+    para.forEach((l, i) => {
       const n = l.match(/^ */)![0].length;
-      html += `<div class="ln"${n ? ` style="padding-left:${n * 0.6}em"` : ""}>${inline(l.trim())}</div>`;
-    }
+      const a = paraAl[i];
+      const st =
+        (a ? `text-align:${a};` : "") + (n ? `padding-left:${n * 0.6}em` : "");
+      html += `<div class="ln"${st ? ` style="${st}"` : ""}>${inline(l.trim())}</div>`;
+    });
     para = [];
+    paraAl = [];
   };
   const closeTo = (indent: number) => {
     while (stack.length && stack[stack.length - 1].indent > indent)
       html += `</li></${stack.pop()!.tag}>`;
   };
   for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
+    let line = lines[i];
+    al = null;
+    const am = line.match(ALIGN);
+    if (am) {
+      al = AL_CSS[am[1]];
+      line = line.slice(am[0].length);
+    }
     if (RULE.test(line)) {
       flushPara();
       closeTo(-1);
@@ -109,14 +131,17 @@ export function renderMarkdown(text: string): string {
     const q = line.match(/^\s*>\s?(.*)$/);
     if (h) {
       flushPara();
-      html += `<h${h[1].length + 1} class="md-h">${inline(h[2])}</h${h[1].length + 1}>`;
+      html += `<h${h[1].length + 1} class="md-h"${alStyle()}>${inline(h[2])}</h${h[1].length + 1}>`;
     } else if (q) {
       flushPara();
-      html += `<blockquote>${inline(q[1])}</blockquote>`;
+      html += `<blockquote${alStyle()}>${inline(q[1])}</blockquote>`;
     } else if (!line.trim()) {
       flushPara();
       html += '<div class="ln gap"></div>';
-    } else para.push(line);
+    } else {
+      para.push(line);
+      paraAl.push(al);
+    }
   }
   flushPara();
   closeTo(-1);
@@ -125,7 +150,8 @@ export function renderMarkdown(text: string): string {
 
 // Primeira linha útil como texto simples (para a lista de tarefas): sem marcadores e sem linhas separadoras.
 export function plainFirstLine(text: string | null | undefined): string {
-  for (const raw of (text ?? "").split(/\r?\n/)) {
+  for (const raw0 of (text ?? "").split(/\r?\n/)) {
+    const raw = raw0.replace(ALIGN, "");
     if (!raw.trim() || RULE.test(raw)) continue;
     return raw
       .replace(/^\s*([-*+]|\d+\.)\s+/, "")
@@ -305,4 +331,13 @@ export function insertLink(v: string, start: number, end: number): Edit {
     start: s0,
     end: s0 + 8,
   };
+}
+
+// Alinhamento da linha: prefixo ::centro / ::direita (esquerda = sem prefixo)
+export function setAlign(kind: "esquerda" | "centro" | "direita") {
+  return (v: string, start: number, end: number): Edit =>
+    mapLines(v, start, end, (l) => {
+      const t = l.replace(ALIGN, "");
+      return kind === "esquerda" || !t.trim() ? t : `::${kind} ${t}`;
+    });
 }

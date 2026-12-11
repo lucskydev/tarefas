@@ -1616,3 +1616,48 @@ b.tk {
   border-top: 2px solid color-mix(in srgb, var(--text) 60%, transparent);
   margin: 10px 0;
 }
+
+/* Descrição: janela de edição sobre as demais */
+.desc-overlay {
+  z-index: 80;
+}
+.desc-modal {
+  width: min(720px, 100%);
+  max-height: 90vh;
+  grid-template-rows: auto auto auto 1fr auto;
+}
+.desc-modal textarea.desc-edit {
+  width: 100%;
+  height: 50vh;
+  min-height: 200px;
+  resize: vertical;
+  line-height: 1.45;
+}
+.emoji-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  max-height: 120px;
+  overflow: auto;
+}
+.emoji-grid button {
+  padding: 2px 4px;
+  font-size: 1.1rem;
+  min-width: 30px;
+}
+.panel .md-view.desc-area {
+  height: auto;
+  min-height: 60px;
+  max-height: 40vh;
+  resize: none;
+}
+.md-view.md-inline {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  white-space: normal;
+  color: var(--muted);
+}
+.md-view.md-inline p {
+  margin: 0 0 3px;
+}

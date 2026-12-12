@@ -77,10 +77,10 @@ export default function Tasks({
     where.push(NOTE);
     order = "lower(t.title), t.title";
   } else if (folder === "events") {
-    where.push(EVENT);
+    where.push(EVENT, "t.completed_at IS NULL");
     order = "(t.due_at IS NULL), t.due_at, t.created_at";
   } else if (folder === "done") {
-    where.push("t.completed_at IS NOT NULL", TASK);
+    where.push("t.completed_at IS NOT NULL", `(${TASK} OR ${EVENT})`);
     order = "t.completed_at DESC";
   } else {
     where.push("t.completed_at IS NULL");

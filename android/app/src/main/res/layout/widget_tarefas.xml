@@ -31,6 +31,17 @@
             android:layout_height="wrap_content"
             android:textColor="#A8B0BF"
             android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/widget_refresh"
+            android:layout_width="30dp"
+            android:layout_height="30dp"
+            android:layout_marginStart="6dp"
+            android:gravity="center"
+            android:text="&#x21BB;"
+            android:textColor="#FFFFFF"
+            android:textSize="18sp"
+            android:contentDescription="Sincronizar" />
     </LinearLayout>
 
     <ListView

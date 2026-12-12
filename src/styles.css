@@ -1661,3 +1661,10 @@ b.tk {
 .md-view.md-inline p {
   margin: 0 0 3px;
 }
+
+/* APP ANDROID: cabeçalho fixo no topo (como no site) */
+html.native-app header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+}

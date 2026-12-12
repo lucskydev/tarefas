@@ -80,6 +80,12 @@ public class TarefasWidgetProvider extends AppWidgetProvider {
             rv.setEmptyView(R.id.widget_list, R.id.widget_empty);
             rv.setTextViewText(R.id.widget_count, String.valueOf(countTasks(ctx)));
             rv.setOnClickPendingIntent(R.id.widget_header, pi);
+            // Botão de sincronizar: redesenha na hora e abre o app (único lugar que roda a sincronização) para enviar/receber dados.
+            Intent sync = new Intent(ctx, MainActivity.class);
+            sync.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            sync.putExtra("widget_sync", true);
+            PendingIntent syncPi = PendingIntent.getActivity(ctx, 2, sync, flags);
+            rv.setOnClickPendingIntent(R.id.widget_refresh, syncPi);
             rv.setOnClickPendingIntent(R.id.widget_empty, pi);
             rv.setPendingIntentTemplate(R.id.widget_list, pi);
             mgr.updateAppWidget(id, rv);

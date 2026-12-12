@@ -12,6 +12,7 @@ applySettings(getSettings(), false);
 // Só no site: cabeçalho fixo e rolagem própria em cada coluna (ver styles.css).
 if (!Capacitor.isNativePlatform())
   document.documentElement.classList.add("web-fixed");
+else document.documentElement.classList.add("native-app");
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

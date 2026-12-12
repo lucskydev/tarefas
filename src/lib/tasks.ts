@@ -288,6 +288,7 @@ export async function updateTask(task: TskTask, e: TaskEdit) {
       task.id,
     ],
   );
+  if (e.isEvent) await rollRecurringEvents();
 }
 
 // Prazo guardado -> partes para preencher o campo de data e o de hora.
@@ -312,23 +313,40 @@ export function buildDueIso(date: string, time: string | null): string {
 // Eventos recorrentes (aniversários, feriados): quando a data já passou, avança para a próxima ocorrência.
 export async function rollRecurringEvents() {
   const rows = await db.getAll<TskTask>(
-    `SELECT * FROM tsk_tasks WHERE is_event = 1 AND recurrence IS NOT NULL AND deleted_at IS NULL AND due_at IS NOT NULL`,
+    `SELECT * FROM tsk_tasks WHERE is_event = 1 AND deleted_at IS NULL AND due_at IS NOT NULL`,
   );
   const today = localDateStr();
   for (const r of rows) {
-    const step = MONTHS[r.recurrence as Recurrence];
-    if (!step) continue;
     const dayOf = (iso: string) => {
       const p = dueParts(iso, r.due_has_time);
       return `${p.y}-${String(p.m + 1).padStart(2, "0")}-${String(p.d).padStart(2, "0")}`;
     };
-    if (dayOf(r.due_at!) >= today) continue;
-    let next = r.due_at!;
-    for (let k = 1; k < 1200 && dayOf(next) < today; k++)
-      next = addMonths(r.due_at!, k * step, r.due_has_time);
-    await db.execute(
-      `UPDATE tsk_tasks SET due_at = ?, updated_at = ? WHERE id = ?`,
-      [next, nowIso(), r.id],
-    );
+    const past = dayOf(r.due_at!) < today;
+    const step = r.recurrence ? MONTHS[r.recurrence as Recurrence] : 0;
+    if (past && step) {
+      // Recorrente: avança para a próxima ocorrência.
+      let next = r.due_at!;
+      for (let k = 1; k < 1200 && dayOf(next) < today; k++)
+        next = addMonths(r.due_at!, k * step, r.due_has_time);
+      await db.execute(
+        `UPDATE tsk_tasks SET due_at = ?, completed_at = NULL, updated_at = ? WHERE id = ?`,
+        [next, nowIso(), r.id],
+      );
+    } else if (past && !r.completed_at) {
+      // Evento de dia anterior: vira "concluído" (aparece só em Concluídas), com a data do próprio evento.
+      const done = r.due_has_time
+        ? r.due_at!
+        : `${r.due_at!.slice(0, 10)}T23:59:00.000Z`;
+      await db.execute(
+        `UPDATE tsk_tasks SET completed_at = ?, updated_at = ? WHERE id = ?`,
+        [done, nowIso(), r.id],
+      );
+    } else if (!past && r.completed_at) {
+      // Data movida para hoje/futuro: volta às listas.
+      await db.execute(
+        `UPDATE tsk_tasks SET completed_at = NULL, updated_at = ? WHERE id = ?`,
+        [nowIso(), r.id],
+      );
+    }
   }
 }

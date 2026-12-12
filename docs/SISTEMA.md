@@ -177,3 +177,7 @@ Login por e-mail/senha (`Login.tsx`); abre offline mesmo com token expirado (`re
 - Widget: o app agora envia ao widget **dados brutos** (título, prioridade, evento, recorrência, ano/mês/dia e hora) de tudo até 20 dias à frente (`widget-sync.ts`). O cálculo de "Hoje/Amanhã/Atrasada", filtro (tarefas: atrasadas até +2 dias e sem data; eventos: hoje até +2 dias), ordenação e blocos é feito em Java (`WidgetData.java`) a cada desenho do widget. Atualização sem abrir o app: `updatePeriodMillis` = 4 h, alarme inexato (virada do dia 00:05 ou 4 h, o que vier antes, em `TarefasWidgetProvider.scheduleAlarms`) e receptores de DATE_CHANGED/TIME_SET/TIMEZONE_CHANGED/BOOT_COMPLETED.
 - Relatório: coluna "Prazo" removida; a coluna Data traz o dia da semana abreviado (`fmtRef`). CSV também.
 - Lista: eventos recorrentes mostram o ícone de recorrência.
+
+## Atualização: eventos passados, Android
+- Evento cujo dia já passou (e não é recorrente) é marcado como concluído por `rollRecurringEvents()` (`completed_at` = fim do dia do evento): sai das listas (Eventos, Próximas, Todas, widget) e aparece em **Concluídas**, junto com as tarefas. Se a data for movida para hoje/futuro, volta às listas. Recorrentes continuam avançando para a próxima ocorrência.
+- Android: cabeçalho fixo (`html.native-app header` sticky); na descrição o menu próprio do botão direito não é usado no celular (toque longo abre o menu nativo copiar/recortar/colar; a formatação fica na janela de edição); o widget tem o botão ↻ ao lado do contador: abre o app (que sincroniza e reenvia os dados ao widget).

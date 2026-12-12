@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { isNative } from "../lib/native-files";
 import {
   continueList,
   indentLines,
@@ -239,7 +240,13 @@ export default function DescriptionField({ value, onChange }: Props) {
               onChange={(e) => onChange(e.target.value)}
               onKeyDown={onKeyDown}
               onContextMenu={(e) => {
-                if (e.shiftKey) return; // Shift + botão direito: menu do navegador
+                // Shift + botão direito, ou toque longo no celular: menu nativo (copiar/recortar/colar)
+                if (
+                  e.shiftKey ||
+                  isNative ||
+                  window.matchMedia("(pointer: coarse)").matches
+                )
+                  return;
                 e.preventDefault();
                 setMenu({ x: e.clientX, y: e.clientY });
               }}

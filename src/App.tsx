@@ -211,6 +211,21 @@ export default function App() {
   if (!ready) return null;
   if (!userId) return <Login />;
 
+  // Altura do cabeçalho em variável CSS (no app, o painel de edição fica logo abaixo dele).
+  useEffect(() => {
+    const h = document.querySelector("header");
+    if (!h) return;
+    const set = () =>
+      document.documentElement.style.setProperty(
+        "--hdr-h",
+        `${h.offsetHeight}px`,
+      );
+    set();
+    const ro = new ResizeObserver(set);
+    ro.observe(h);
+    return () => ro.disconnect();
+  }, [userId]);
+
   return (
     <div className="app">
       <header className="no-print">

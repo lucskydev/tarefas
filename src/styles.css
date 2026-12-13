@@ -1668,3 +1668,60 @@ html.native-app header {
   top: 0;
   z-index: 40;
 }
+
+/* TELAS ESTREITAS (celular): painel de edição mais compacto */
+@media (max-width: 700px) {
+  html.native-app .panel {
+    top: var(--hdr-h, 64px);
+    inset: var(--hdr-h, 64px) 0 0 0;
+    max-height: none;
+  }
+  .panel {
+    padding: 0 10px 14px;
+  }
+  .panel form,
+  .panel fieldset.fields {
+    gap: 8px;
+  }
+  .panel-head {
+    padding: 8px 0;
+  }
+  /* Tipo | Pasta  /  Prioridade | Recorrência */
+  .grid-meta {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 8px;
+  }
+  .grid-meta label,
+  .grid-meta label:nth-child(2) {
+    min-width: 0;
+    flex: none;
+  }
+  .grid-meta select,
+  .grid-meta label:nth-child(2) select {
+    width: 100%;
+  }
+  .panel label {
+    font-size: 0.82rem;
+  }
+  .due-row {
+    gap: 5px;
+  }
+  /* Localizações: nome em linha própria, botões lado a lado */
+  .panel fieldset.location .one-row input:first-child {
+    flex: 1 1 100%;
+  }
+  .panel fieldset.location .one-row input {
+    flex: 1 1 6em;
+  }
+  .panel fieldset.location .one-row button {
+    flex: 0 0 auto;
+  }
+  .panel fieldset {
+    padding: 6px 8px 8px;
+  }
+  .panel .attachments .inline > .filebtn,
+  .panel .attachments button {
+    padding: 2px 8px;
+  }
+}

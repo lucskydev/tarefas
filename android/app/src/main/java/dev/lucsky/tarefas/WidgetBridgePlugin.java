@@ -21,6 +21,7 @@ public class WidgetBridgePlugin extends Plugin {
         Context ctx = getContext();
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_TASKS, json).apply();
 
+        TarefasWidgetProvider.markSynced(ctx);
         AppWidgetManager mgr = AppWidgetManager.getInstance(ctx);
         int[] ids = mgr.getAppWidgetIds(new ComponentName(ctx, TarefasWidgetProvider.class));
         if (ids.length > 0) {

@@ -485,7 +485,7 @@ function PanelForm({
           <fieldset className="location">
             <legend>Links</legend>
             {links.map((l, i) => (
-              <div className="inline" key={l}>
+              <div className="inline nowrap" key={l}>
                 <a
                   href={l}
                   target="_blank"
@@ -503,7 +503,7 @@ function PanelForm({
                 </button>
               </div>
             ))}
-            <div className="inline one-row">
+            <div className="inline one-row nowrap">
               <input
                 type="url"
                 placeholder="https://… (novo link)"

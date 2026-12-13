@@ -17,6 +17,26 @@ public class TarefasWidgetProvider extends AppWidgetProvider {
     }
 
     static final String ACTION_REFRESH = "dev.lucsky.tarefas.WIDGET_REFRESH";
+    static final String ACTION_SYNC = "dev.lucsky.tarefas.WIDGET_SYNC";
+
+    static android.content.SharedPreferences prefs(Context ctx) {
+        return ctx.getSharedPreferences(WidgetBridgePlugin.PREFS, Context.MODE_PRIVATE);
+    }
+
+    static void markSynced(Context ctx) {
+        prefs(ctx).edit().putLong("last_sync", System.currentTimeMillis()).putBoolean("syncing", false).apply();
+    }
+
+    static String lastSyncText(Context ctx) {
+        long t = prefs(ctx).getLong("last_sync", 0);
+        if (t == 0) return "";
+        java.util.Date d = new java.util.Date(t);
+        java.util.Calendar a = java.util.Calendar.getInstance(), b = java.util.Calendar.getInstance();
+        b.setTime(d);
+        boolean today = a.get(java.util.Calendar.YEAR) == b.get(java.util.Calendar.YEAR)
+            && a.get(java.util.Calendar.DAY_OF_YEAR) == b.get(java.util.Calendar.DAY_OF_YEAR);
+        return new java.text.SimpleDateFormat(today ? "HH:mm" : "dd/MM HH:mm", java.util.Locale.getDefault()).format(d);
+    }
 
     static int countTasks(Context ctx) {
         return WidgetData.build(ctx).size();
@@ -24,6 +44,7 @@ public class TarefasWidgetProvider extends AppWidgetProvider {
 
     // Redesenha o widget com a data de agora (chamado por alarmes e pelo sistema, sem abrir o app).
     static void refresh(Context ctx) {
+        markSynced(ctx);
         AppWidgetManager mgr = AppWidgetManager.getInstance(ctx);
         int[] ids = mgr.getAppWidgetIds(new android.content.ComponentName(ctx, TarefasWidgetProvider.class));
         if (ids.length > 0) {
@@ -54,6 +75,20 @@ public class TarefasWidgetProvider extends AppWidgetProvider {
     public void onReceive(Context context, Intent intent) {
         super.onReceive(context, intent);
         String a = intent.getAction();
+        if (ACTION_SYNC.equals(a)) {
+            // Mostra "sincronizando" (botão laranja), atualiza os dados e confirma com a hora.
+            final android.content.BroadcastReceiver.PendingResult pr = goAsync();
+            final Context app = context.getApplicationContext();
+            prefs(app).edit().putBoolean("syncing", true).apply();
+            AppWidgetManager mgr = AppWidgetManager.getInstance(app);
+            updateAll(app, mgr, mgr.getAppWidgetIds(new android.content.ComponentName(app, TarefasWidgetProvider.class)));
+            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(new Runnable() {
+                @Override public void run() {
+                    try { refresh(app); } finally { pr.finish(); }
+                }
+            }, 1500);
+            return;
+        }
         if (ACTION_REFRESH.equals(a) || Intent.ACTION_DATE_CHANGED.equals(a) || Intent.ACTION_TIME_CHANGED.equals(a)
             || Intent.ACTION_TIMEZONE_CHANGED.equals(a) || Intent.ACTION_BOOT_COMPLETED.equals(a)) {
             refresh(context);
@@ -81,9 +116,12 @@ public class TarefasWidgetProvider extends AppWidgetProvider {
             rv.setTextViewText(R.id.widget_count, String.valueOf(countTasks(ctx)));
             rv.setOnClickPendingIntent(R.id.widget_header, pi);
             // Botão de atualizar: não abre o app; redesenha o widget na hora (e agenda o próximo alarme).
-            Intent ref = new Intent(ctx, TarefasWidgetProvider.class).setAction(ACTION_REFRESH);
+            Intent ref = new Intent(ctx, TarefasWidgetProvider.class).setAction(ACTION_SYNC);
             PendingIntent refPi = PendingIntent.getBroadcast(ctx, 3, ref, flags);
             rv.setOnClickPendingIntent(R.id.widget_refresh, refPi);
+            boolean syncing = prefs(ctx).getBoolean("syncing", false);
+            rv.setTextColor(R.id.widget_refresh, syncing ? 0xFFFFB454 : 0xFFFFFFFF);
+            rv.setTextViewText(R.id.widget_last, syncing ? "sincronizando…" : lastSyncText(ctx));
             rv.setOnClickPendingIntent(R.id.widget_empty, pi);
             rv.setPendingIntentTemplate(R.id.widget_list, pi);
             mgr.updateAppWidget(id, rv);

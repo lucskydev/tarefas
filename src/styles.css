@@ -1725,3 +1725,26 @@ html.native-app header {
     padding: 2px 8px;
   }
 }
+
+/* Links: uma linha só, com o endereço cortado (...) e os botões sempre visíveis */
+.panel .inline.nowrap {
+  flex-wrap: nowrap;
+}
+.panel .inline.nowrap .item-link {
+  flex: 1 1 0;
+  min-width: 0;
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.panel .inline.nowrap input {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.panel .inline.nowrap button {
+  flex: 0 0 auto;
+}
+.md-view {
+  overflow-wrap: anywhere;
+}

@@ -185,3 +185,8 @@ Login por e-mail/senha (`Login.tsx`); abre offline mesmo com token expirado (`re
 ## Atualização: painel no celular e botão do widget
 - Android: o cabeçalho é fixo (sticky), então o painel de edição (tela cheia em ≤700 px) começa abaixo dele (`--hdr-h`, medida em `App.tsx`); antes o cabeçalho cobria Salvar/Fechar. Painel mais compacto no celular (Tipo|Pasta e Prioridade|Recorrência em 2 colunas, localização em 2 linhas).
 - Widget: o botão ↻ não abre mais o app; apenas redesenha o widget com os dados já guardados no aparelho (a sincronização com o servidor só ocorre com o app aberto).
+
+## Atualização: links, ícones de pastas, widget
+- Links no painel: uma linha por link, endereço cortado com "…", botões Remover/Adicionar sempre visíveis (classe `nowrap`).
+- Catálogo `FOLDER_ICONS` ampliado (agenda, datas especiais, aniversário, pessoal, memória, facilidades, profissional, temporário, prazos, checklist, senhas, e-mail, internet, música, filmes, metas, energia). Pastas Agenda, Datas especiais, Memória, Profissional, Temp e Facilidades receberam ícones novos (banco).
+- Widget: título "Tarefas"; hora da última atualização (dd/MM HH:mm; só HH:mm se for hoje) ao lado do contador; o botão ↻ fica laranja e mostra "sincronizando…" por ~1,5 s enquanto atualiza (`ACTION_SYNC` em `TarefasWidgetProvider`). A atualização é local (dados já no aparelho); o app também marca a hora quando reenvia os dados.

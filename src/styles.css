@@ -1748,3 +1748,38 @@ html.native-app header {
 .md-view {
   overflow-wrap: anywhere;
 }
+
+/* Janela de edição: todos os blocos com a mesma largura do bloco de Anexos */
+.panel fieldset.fields {
+  padding: 0;
+}
+/* Nada extrapola as laterais: nomes longos são cortados com "…" e botões ficam visíveis */
+.panel .att-list .inline {
+  flex-wrap: nowrap;
+}
+.panel .att-list .inline > * {
+  flex: 0 0 auto;
+}
+.panel .att-list .inline > .att-name {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.panel .preview img,
+.panel .preview video,
+.panel .preview audio {
+  max-width: 100%;
+}
+.panel .md-view {
+  overflow-x: auto;
+}
+.panel .md-view table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+}
+.panel input,
+.panel select,
+.panel textarea {
+  max-width: 100%;
+  min-width: 0;
+}

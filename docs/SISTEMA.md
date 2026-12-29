@@ -190,3 +190,8 @@ Login por e-mail/senha (`Login.tsx`); abre offline mesmo com token expirado (`re
 - Links no painel: uma linha por link, endereço cortado com "…", botões Remover/Adicionar sempre visíveis (classe `nowrap`).
 - Catálogo `FOLDER_ICONS` ampliado (agenda, datas especiais, aniversário, pessoal, memória, facilidades, profissional, temporário, prazos, checklist, senhas, e-mail, internet, música, filmes, metas, energia). Pastas Agenda, Datas especiais, Memória, Profissional, Temp e Facilidades receberam ícones novos (banco).
 - Widget: título "Tarefas"; hora da última atualização (dd/MM HH:mm; só HH:mm se for hoje) ao lado do contador; o botão ↻ fica laranja e mostra "sincronizando…" por ~1,5 s enquanto atualiza (`ACTION_SYNC` em `TarefasWidgetProvider`). A atualização é local (dados já no aparelho); o app também marca a hora quando reenvia os dados.
+
+## Atualização: janela de edição sem Links e alinhada
+- Removida a seção "Links" do painel de edição (links agora vão na descrição, que transforma endereços em links clicáveis). A coluna `link` continua no banco e nos relatórios/backup; o valor existente é preservado ao salvar.
+- Todos os blocos do painel agora têm a mesma largura do bloco de Anexos (o `fieldset.fields` herdava padding de 10 px).
+- Anti-extrapolação: nomes de anexo longos são cortados com "…" (botões Ver/Baixar/Remover sempre visíveis), campos com `max-width:100%`, tabelas da prévia com rolagem horizontal.

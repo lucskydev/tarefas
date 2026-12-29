@@ -18,7 +18,7 @@ import Attachments from "./Attachments";
 import DateField from "./DateField";
 import DescriptionField from "./DescriptionField";
 import TimeField from "./TimeField";
-import { IcoLink, IcoPin } from "./icons";
+import { IcoPin } from "./icons";
 
 type Row = TskTask & { id: string };
 
@@ -178,13 +178,6 @@ function PanelForm({
     if (dirty && !confirm("Há alterações não salvas. Descartar as mudanças?"))
       return;
     onClose();
-  }
-
-  function addLink() {
-    const v = newLink.trim();
-    if (!v) return;
-    if (!links.includes(v)) setLinks([...links, v]);
-    setNewLink("");
   }
 
   async function save(e: FormEvent) {
@@ -482,50 +475,6 @@ function PanelForm({
             </div>
           )}
           <DescriptionField value={description} onChange={setDescription} />
-          <fieldset className="location">
-            <legend>Links</legend>
-            {links.map((l, i) => (
-              <div className="inline nowrap" key={l}>
-                <a
-                  href={l}
-                  target="_blank"
-                  rel="noreferrer noopener"
-                  className="item-link"
-                >
-                  <IcoLink /> {l}
-                </a>
-                <button
-                  type="button"
-                  className="ghost small"
-                  onClick={() => setLinks(links.filter((_, j) => j !== i))}
-                >
-                  Remover
-                </button>
-              </div>
-            ))}
-            <div className="inline one-row nowrap">
-              <input
-                type="url"
-                placeholder="https://… (novo link)"
-                value={newLink}
-                onChange={(e) => setNewLink(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    addLink();
-                  }
-                }}
-              />
-              <button
-                type="button"
-                className="ghost small"
-                onClick={addLink}
-                disabled={!newLink.trim()}
-              >
-                Adicionar
-              </button>
-            </div>
-          </fieldset>
           <fieldset className="location">
             <legend>Localizações</legend>
             {places.map((pl, i) => (

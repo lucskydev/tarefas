@@ -125,7 +125,14 @@ export default function App() {
       console.error("Falha ao iniciar a sincronização", e),
     );
     const stopUploader = startUploader(); // envia anexos pendentes quando houver internet
+    const aborted = new AbortController();
     rollRecurringEvents().catch(() => {});
+    // Num aparelho recém-conectado os eventos só chegam depois da primeira sincronização.
+    db.waitForFirstSync(aborted.signal)
+      .then(async () => {
+        if (!aborted.signal.aborted) await rollRecurringEvents();
+      })
+      .catch(() => {});
     const rollTimer = setInterval(
       () => rollRecurringEvents().catch(() => {}),
       3600_000,
@@ -135,6 +142,7 @@ export default function App() {
       stopUploader();
       stopWidget();
       clearInterval(rollTimer);
+      aborted.abort();
     };
   }, [userId]);
 

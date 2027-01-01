@@ -42,6 +42,7 @@ const tsk_tasks = new Table(
     completed_at: column.text,
     recurrence: column.text, // null | 'mensal' | 'semestral' | 'anual'
     series_id: column.text,
+    recur_day: column.integer, // recorrência: dia do mês escolhido originalmente (31 -> 28/02 -> 31/03)
     link: column.text,
     latitude: column.real,
     longitude: column.real,

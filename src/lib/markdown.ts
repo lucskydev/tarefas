@@ -122,7 +122,7 @@ export function renderMarkdown(text: string): string {
       }
       const task = m[3].match(/^\[( |x|X)\]\s+(.*)$/);
       html += task
-        ? `<li class="task">${task[1] === " " ? "&#9744;" : "&#9745;"} ${inline(task[2])}`
+        ? `<li class="check">${task[1] === " " ? "&#9744;" : "&#9745;"} ${inline(task[2])}`
         : `<li>${inline(m[3])}`;
       continue;
     }
@@ -155,7 +155,16 @@ export function plainFirstLine(text: string | null | undefined): string {
     if (!raw.trim() || RULE.test(raw)) continue;
     return raw
       .replace(/^\s*([-*+]|\d+\.)\s+/, "")
+      .replace(/^\[[ xX]\]\s+/, "")
       .replace(/^#{1,3}\s+/, "")
+      .replace(/^\s*\|(.*)\|\s*$/, (_, c: string) =>
+        c
+          .split("|")
+          .map((x) => x.trim())
+          .filter(Boolean)
+          .join(" · "),
+      )
+      .replace(/\[([^\]]+)\]\(https?:\/\/[^\s)]+\)/g, "$1")
       .replace(/^\s*>\s?/, "")
       .replace(/~~(.+?)~~/g, "$1")
       .replace(/`([^`]+)`/g, "$1")

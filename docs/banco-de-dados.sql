@@ -1,5 +1,5 @@
 -- ============================================================================
--- Banco de dados do app "Tarefas" (Supabase / Postgres) — estado em 2026-12-06.
+-- Banco de dados do app "Tarefas" (Supabase / Postgres) — estado em 2027-01-01.
 -- Projeto Supabase: "sistemas" (ref rbplmhxdqkhioprcrrcs), COMPARTILHADO com outros apps
 -- (tabelas/funções v2_*, decisoes-imagens etc. NÃO pertencem a este app e não devem ser tocadas).
 -- Tudo deste app usa o prefixo tsk_ (tabelas) e o bucket tsk-anexos (Storage).
@@ -31,10 +31,11 @@ create table public.tsk_tasks (
   due_at         timestamptz,            -- prazo / data do evento. Ver "Datas" em SISTEMA.md (data sem hora = meia-noite UTC)
   due_has_time   boolean not null default false,
   due_tz         text,                   -- fuso do aparelho que gravou (informativo)
-  completed_at   timestamptz,            -- preenchido ao concluir (tarefas). Notas e eventos não são concluídos
+  completed_at   timestamptz,            -- conclusão da tarefa; em evento sem recorrência, preenchido sozinho quando o dia passa
   recurrence     text check (recurrence is null or recurrence in ('mensal','semestral','anual')),
   series_id      uuid,                   -- liga as ocorrências de uma tarefa recorrente
-  link           text,                   -- VÁRIOS links, um por linha
+  recur_day      smallint check (recur_day is null or recur_day between 1 and 31),  -- dia original da recorrência (31 -> 28/02 -> 31/03)
+  link           text,                   -- legado (sem campo na tela): vários links, um por linha
   latitude       double precision,       -- 1ª localização (compatibilidade); as demais em "locations"
   longitude      double precision,
   location_label text,
@@ -97,3 +98,23 @@ create policy tsk_attachments_owner on public.tsk_attachments for all using (use
 -- Função de uso de espaço (Configurações): SECURITY INVOKER, executável só por "authenticated".
 --   public.tsk_uso_armazenamento() -> json {dados_bytes, arquivos_bytes, arquivos_qtd, itens}
 --   dados_bytes = soma de pg_total_relation_size das 3 tabelas tsk_*; arquivos = objetos do bucket tsk-anexos (RLS do Storage).
+
+-- ============================================================================
+-- Widget Android: leitura sem abrir o app (migração tsk_recorrencia_dia_e_widget_sync)
+-- ============================================================================
+create table public.tsk_widget_tokens (       -- NÃO entra na publicação "powersync"
+  token_hash   text primary key check (token_hash ~ '^[0-9a-f]{64}$'),   -- SHA-256 da chave; a chave só existe no aparelho
+  user_id      uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  created_at   timestamptz not null default now(),
+  last_used_at timestamptz
+);
+create index tsk_widget_tokens_user_idx on public.tsk_widget_tokens (user_id);
+alter table public.tsk_widget_tokens enable row level security;
+revoke all on public.tsk_widget_tokens from anon, authenticated;
+grant select, insert, delete on public.tsk_widget_tokens to authenticated;
+create policy tsk_widget_tokens_owner on public.tsk_widget_tokens for all to authenticated
+  using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+
+-- public.tsk_widget_tarefas(p_token text) -> jsonb   (SECURITY DEFINER, search_path vazio; anon e authenticated)
+--   Chave inválida -> null. Válida -> lista das pendentes até 21 dias à frente e sem data:
+--   {title, priority, event, rec, y, m (0-11), d}  ou, com hora, {title, priority, event, rec, ms}

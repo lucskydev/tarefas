@@ -45,17 +45,30 @@ final class WidgetData {
                 it.title = o.optString("title", "");
                 it.priority = o.optString("priority", "normal");
                 it.event = o.optBoolean("event", false);
-                boolean hasDate = o.has("y");
+                boolean timed = o.has("ms"); // com hora: instante real, no fuso do celular
+                boolean hasDate = timed || o.has("y");
                 String rec = o.optString("rec", "");
                 String prefix = rec.isEmpty() ? "" : "🔁 ";
                 if (hasDate) {
-                    int y = o.getInt("y"), m = o.getInt("m"), d = o.getInt("d");
+                    int y, m, d, hh = o.optInt("hh", -1), mm = o.optInt("mm", 0);
+                    if (timed) {
+                        Calendar c = Calendar.getInstance();
+                        c.setTimeInMillis(o.getLong("ms"));
+                        y = c.get(Calendar.YEAR);
+                        m = c.get(Calendar.MONTH);
+                        d = c.get(Calendar.DAY_OF_MONTH);
+                        hh = c.get(Calendar.HOUR_OF_DAY);
+                        mm = c.get(Calendar.MINUTE);
+                    } else {
+                        y = o.getInt("y");
+                        m = o.getInt("m");
+                        d = o.getInt("d");
+                    }
                     it.diff = (int) (utcDay(y, m, d) - today);
                     if (it.event ? (it.diff < 0 || it.diff > 2) : it.diff > 2) continue;
                     String label = it.diff == -1 ? "Ontem" : it.diff == 0 ? "Hoje" : it.diff == 1 ? "Amanhã"
                         : String.format(Locale.US, "%02d/%02d/%02d", d, m + 1, y % 100);
-                    int hh = o.optInt("hh", -1);
-                    if (hh >= 0) label += String.format(Locale.US, ", %02d:%02d", hh, o.optInt("mm", 0));
+                    if (hh >= 0) label += String.format(Locale.US, ", %02d:%02d", hh, mm);
                     it.due = prefix + label;
                     it.tone = it.event ? "normal" : it.diff < 0 ? "overdue" : it.diff == 0 ? "today" : "normal";
                 } else {

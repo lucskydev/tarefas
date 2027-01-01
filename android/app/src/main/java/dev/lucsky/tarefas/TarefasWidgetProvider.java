@@ -14,6 +14,7 @@ public class TarefasWidgetProvider extends AppWidgetProvider {
         mgr.notifyAppWidgetViewDataChanged(ids, R.id.widget_list);
         updateAll(context, mgr, ids);
         scheduleAlarms(context);
+        WidgetSyncJob.schedule(context);
     }
 
     static final String ACTION_REFRESH = "dev.lucsky.tarefas.WIDGET_REFRESH";
@@ -21,10 +22,6 @@ public class TarefasWidgetProvider extends AppWidgetProvider {
 
     static android.content.SharedPreferences prefs(Context ctx) {
         return ctx.getSharedPreferences(WidgetBridgePlugin.PREFS, Context.MODE_PRIVATE);
-    }
-
-    static void markSynced(Context ctx) {
-        prefs(ctx).edit().putLong("last_sync", System.currentTimeMillis()).putBoolean("syncing", false).apply();
     }
 
     static String lastSyncText(Context ctx) {
@@ -44,7 +41,6 @@ public class TarefasWidgetProvider extends AppWidgetProvider {
 
     // Redesenha o widget com a data de agora (chamado por alarmes e pelo sistema, sem abrir o app).
     static void refresh(Context ctx) {
-        markSynced(ctx);
         AppWidgetManager mgr = AppWidgetManager.getInstance(ctx);
         int[] ids = mgr.getAppWidgetIds(new android.content.ComponentName(ctx, TarefasWidgetProvider.class));
         if (ids.length > 0) {
@@ -54,12 +50,11 @@ public class TarefasWidgetProvider extends AppWidgetProvider {
         scheduleAlarms(ctx);
     }
 
-    // Alarme da virada do dia (00:05) e alarme a cada 4 horas. Inexatos: não exigem permissão especial.
+    // Alarmes que só REDESENHAM (Hoje/Amanhã): virada do dia (00:05) e a cada 4 horas. Inexatos: não exigem permissão especial.
     static void scheduleAlarms(Context ctx) {
         android.app.AlarmManager am = (android.app.AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
         if (am == null) return;
-        Intent i = new Intent(ctx, TarefasWidgetProvider.class).setAction(ACTION_REFRESH);
-        PendingIntent pi = PendingIntent.getBroadcast(ctx, 1, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        PendingIntent pi = refreshIntent(ctx);
         java.util.Calendar c = java.util.Calendar.getInstance();
         long now = c.getTimeInMillis();
         c.add(java.util.Calendar.DAY_OF_MONTH, 1);
@@ -76,17 +71,7 @@ public class TarefasWidgetProvider extends AppWidgetProvider {
         super.onReceive(context, intent);
         String a = intent.getAction();
         if (ACTION_SYNC.equals(a)) {
-            // Mostra "sincronizando" (botão laranja), atualiza os dados e confirma com a hora.
-            final android.content.BroadcastReceiver.PendingResult pr = goAsync();
-            final Context app = context.getApplicationContext();
-            prefs(app).edit().putBoolean("syncing", true).apply();
-            AppWidgetManager mgr = AppWidgetManager.getInstance(app);
-            updateAll(app, mgr, mgr.getAppWidgetIds(new android.content.ComponentName(app, TarefasWidgetProvider.class)));
-            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(new Runnable() {
-                @Override public void run() {
-                    try { refresh(app); } finally { pr.finish(); }
-                }
-            }, 1500);
+            syncNow(context.getApplicationContext(), goAsync());
             return;
         }
         if (ACTION_REFRESH.equals(a) || Intent.ACTION_DATE_CHANGED.equals(a) || Intent.ACTION_TIME_CHANGED.equals(a)
@@ -95,9 +80,51 @@ public class TarefasWidgetProvider extends AppWidgetProvider {
         }
     }
 
+    // Botão do widget: mostra "sincronizando…", busca no servidor e redesenha com o resultado.
+    private static void syncNow(final Context app, final android.content.BroadcastReceiver.PendingResult pr) {
+        final java.util.concurrent.atomic.AtomicBoolean finished = new java.util.concurrent.atomic.AtomicBoolean();
+        prefs(app).edit().putLong("syncing_since", System.currentTimeMillis()).apply();
+        AppWidgetManager mgr = AppWidgetManager.getInstance(app);
+        updateAll(app, mgr, mgr.getAppWidgetIds(new android.content.ComponentName(app, TarefasWidgetProvider.class)));
+        new Thread(new Runnable() {
+            @Override public void run() {
+                long t0 = System.currentTimeMillis();
+                try {
+                    WidgetSync.run(app);
+                    long rest = 700 - (System.currentTimeMillis() - t0); // tempo mínimo para o aviso ser visto
+                    if (rest > 0) Thread.sleep(rest);
+                } catch (InterruptedException ignored) {
+                } finally {
+                    refresh(app);
+                    if (finished.compareAndSet(false, true)) pr.finish();
+                }
+            }
+        }, "widget-sync").start();
+        // O Android limita a cerca de 10 s o trabalho de um toque: devolve o controle antes disso.
+        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(new Runnable() {
+            @Override public void run() {
+                if (finished.compareAndSet(false, true)) pr.finish();
+            }
+        }, 9000);
+    }
+
     @Override
     public void onEnabled(Context context) {
         scheduleAlarms(context);
+        WidgetSyncJob.schedule(context);
+    }
+
+    // Último widget removido da tela: para de sincronizar.
+    @Override
+    public void onDisabled(Context context) {
+        WidgetSyncJob.cancel(context);
+        android.app.AlarmManager am = (android.app.AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+        if (am != null) am.cancel(refreshIntent(context));
+    }
+
+    private static PendingIntent refreshIntent(Context ctx) {
+        Intent i = new Intent(ctx, TarefasWidgetProvider.class).setAction(ACTION_REFRESH);
+        return PendingIntent.getBroadcast(ctx, 1, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
     static void updateAll(Context ctx, AppWidgetManager mgr, int[] ids) {
@@ -119,9 +146,15 @@ public class TarefasWidgetProvider extends AppWidgetProvider {
             Intent ref = new Intent(ctx, TarefasWidgetProvider.class).setAction(ACTION_SYNC);
             PendingIntent refPi = PendingIntent.getBroadcast(ctx, 3, ref, flags);
             rv.setOnClickPendingIntent(R.id.widget_refresh, refPi);
-            boolean syncing = prefs(ctx).getBoolean("syncing", false);
-            rv.setTextColor(R.id.widget_refresh, syncing ? 0xFFFFB454 : 0xFFFFFFFF);
-            rv.setTextViewText(R.id.widget_last, syncing ? "sincronizando…" : lastSyncText(ctx));
+            // ↻ laranja = sincronizando · vermelho = falhou · branco = em dia. A hora é a da última sincronização real.
+            boolean syncing = System.currentTimeMillis() - prefs(ctx).getLong("syncing_since", 0) < 15_000L;
+            String status = prefs(ctx).getString("sync_status", WidgetSync.OK);
+            boolean failed = WidgetSync.FAILED.equals(status);
+            String time = lastSyncText(ctx);
+            rv.setTextColor(R.id.widget_refresh, syncing ? 0xFFFFB454 : failed ? 0xFFFF6B6B : 0xFFFFFFFF);
+            rv.setTextViewText(R.id.widget_last, syncing ? "sincronizando…"
+                : WidgetSync.OPEN_APP.equals(status) ? "abra o app"
+                : failed ? (time.isEmpty() ? "falhou" : "falhou · " + time) : time);
             rv.setOnClickPendingIntent(R.id.widget_empty, pi);
             rv.setPendingIntentTemplate(R.id.widget_list, pi);
             mgr.updateAppWidget(id, rv);

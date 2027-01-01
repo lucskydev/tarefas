@@ -41,6 +41,7 @@ const TASK_COLS = [
   "completed_at",
   "recurrence",
   "series_id",
+  "recur_day",
   "link",
   "latitude",
   "longitude",

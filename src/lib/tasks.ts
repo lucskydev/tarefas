@@ -105,8 +105,8 @@ export async function createTask(t: NewTask): Promise<string> {
   await db.execute(
     `INSERT INTO tsk_tasks
        (id, folder_id, title, description, priority, due_at, due_has_time, due_tz,
-        recurrence, series_id, link, latitude, longitude, location_label, locations, is_note, is_event, icon, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        recurrence, series_id, recur_day, link, latitude, longitude, location_label, locations, is_note, is_event, icon, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       id,
       t.folderId,
@@ -118,6 +118,9 @@ export async function createTask(t: NewTask): Promise<string> {
       t.dueAt ? Intl.DateTimeFormat().resolvedOptions().timeZone : null,
       t.recurrence,
       t.recurrence ? id : null, // a série começa na própria tarefa
+      t.recurrence && t.dueAt
+        ? dueParts(t.dueAt, t.dueHasTime ? 1 : 0).d
+        : null,
       t.link.trim() || null,
       t.places?.[0]?.lat ?? null,
       t.places?.[0]?.lon ?? null,
@@ -130,6 +133,7 @@ export async function createTask(t: NewTask): Promise<string> {
       ts,
     ],
   );
+  if (t.isEvent) await rollRecurringEvents(); // evento criado já com data passada
   return id;
 }
 
@@ -156,11 +160,81 @@ export async function setPriority(id: string, priority: Priority) {
   );
 }
 
-export async function reopenTask(id: string) {
-  await db.execute(
-    `UPDATE tsk_tasks SET completed_at = NULL, updated_at = ? WHERE id = ?`,
-    [nowIso(), id],
+// Id da próxima ocorrência, sempre o mesmo para a mesma tarefa: concluir duas vezes (ou em dois
+// aparelhos sem internet) não cria duplicata.
+async function nextOccurrenceId(taskId: string): Promise<string> {
+  const h = new Uint8Array(
+    await crypto.subtle.digest(
+      "SHA-256",
+      new TextEncoder().encode(`tsk-proxima:${taskId}`),
+    ),
   );
+  h[6] = (h[6] & 0x0f) | 0x80; // UUID versão 8 (livre)
+  h[8] = (h[8] & 0x3f) | 0x80;
+  const x = [...h.slice(0, 16)]
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+  return `${x.slice(0, 8)}-${x.slice(8, 12)}-${x.slice(12, 16)}-${x.slice(16, 20)}-${x.slice(20)}`;
+}
+
+// Reabrir: se a conclusão tinha criado a próxima ocorrência e ela continua intocada, ela é desfeita junto.
+// Se você já a editou, anexou algo ou concluiu, ela fica como está.
+export async function reopenTask(id: string) {
+  const nextId = await nextOccurrenceId(id);
+  await db.writeTransaction(async (tx) => {
+    const t = await tx.getOptional<TskTask & { id: string }>(
+      `SELECT * FROM tsk_tasks WHERE id = ?`,
+      [id],
+    );
+    if (!t?.completed_at) return;
+    if (t.recurrence && !t.is_event) {
+      // Ocorrências criadas antes do id fixo: reconhecidas pelo mesmo instante da conclusão.
+      const n = await tx.getOptional<TskTask & { id: string }>(
+        `SELECT * FROM tsk_tasks
+          WHERE id = ? OR (id <> ? AND series_id = ? AND substr(replace(created_at, ' ', 'T'), 1, 19) = substr(replace(?, ' ', 'T'), 1, 19))
+          ORDER BY (id = ?) DESC LIMIT 1`,
+        [nextId, id, t.series_id ?? id, t.completed_at, nextId],
+      );
+      const same = (k: keyof TskTask) => (n?.[k] ?? null) === (t[k] ?? null);
+      if (
+        n &&
+        !n.completed_at &&
+        !n.deleted_at &&
+        sameInstant(n.due_at, nextDue(t, t.completed_at)) &&
+        (
+          [
+            "title",
+            "description",
+            "priority",
+            "folder_id",
+            "link",
+            "locations",
+            "recurrence",
+          ] as const
+        ).every(same) &&
+        !(await tx.getOptional(
+          `SELECT id FROM tsk_attachments WHERE task_id = ? LIMIT 1`,
+          [n.id],
+        ))
+      )
+        await tx.execute(`DELETE FROM tsk_tasks WHERE id = ?`, [n.id]);
+    }
+    await tx.execute(
+      `UPDATE tsk_tasks SET completed_at = NULL, updated_at = ? WHERE id = ?`,
+      [nowIso(), id],
+    );
+  });
+}
+
+const sameInstant = (a: string | null, b: string | null) =>
+  a === b || (!!a && !!b && Date.parse(a) === Date.parse(b));
+
+// Prazo da próxima ocorrência. Sem prazo, conta a partir do dia da conclusão.
+function nextDue(t: TskTask, completedAt: string): string {
+  const step = MONTHS[t.recurrence as Recurrence];
+  if (t.due_at) return addMonths(t.due_at, step, t.due_has_time, t.recur_day);
+  const p = dueParts(completedAt, 1);
+  return addMonths(new Date(Date.UTC(p.y, p.m, p.d)).toISOString(), step, 0);
 }
 
 const MONTHS: Record<Recurrence, number> = {
@@ -174,11 +248,12 @@ export function addMonths(
   iso: string,
   months: number,
   hasTime: number | null = 1,
+  anchorDay: number | null = null, // dia escolhido originalmente: 31 -> 28/02 -> 31/03
 ): string {
   if (!hasTime) {
     // Data de calendário: calcula em UTC para não deslocar o dia.
     const u = new Date(iso);
-    const day = u.getUTCDate();
+    const day = anchorDay ?? u.getUTCDate();
     u.setUTCDate(1);
     u.setUTCMonth(u.getUTCMonth() + months);
     const lastDay = new Date(
@@ -188,7 +263,7 @@ export function addMonths(
     return u.toISOString();
   }
   const d = new Date(iso);
-  const day = d.getDate();
+  const day = anchorDay ?? d.getDate();
   d.setDate(1);
   d.setMonth(d.getMonth() + months);
   const last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
@@ -198,45 +273,62 @@ export function addMonths(
 
 // Concluir: registra a conclusão e, se for recorrente, cria a próxima ocorrência.
 // A tarefa concluída permanece como linha (é o histórico usado nos relatórios).
-export async function completeTask(task: TskTask) {
-  const ts = nowIso();
+export async function completeTask({ id }: { id: string }) {
+  const nextId = await nextOccurrenceId(id);
   await db.writeTransaction(async (tx) => {
+    // Lê a linha atual: um segundo clique (ou uma tela desatualizada) não conclui de novo.
+    const task = await tx.getOptional<TskTask & { id: string }>(
+      `SELECT * FROM tsk_tasks WHERE id = ?`,
+      [id],
+    );
+    if (!task || task.completed_at || task.deleted_at) return;
+    const ts = nowIso();
     await tx.execute(
       `UPDATE tsk_tasks SET completed_at = ?, updated_at = ? WHERE id = ?`,
-      [ts, ts, task.id],
+      [ts, ts, id],
     );
-
-    const rec = task.recurrence as Recurrence | null;
-    if (rec) {
-      const base = task.due_at ?? ts;
-      const next = addMonths(base, MONTHS[rec], task.due_has_time);
-      await tx.execute(
-        `INSERT INTO tsk_tasks
-           (id, folder_id, title, description, priority, due_at, due_has_time, due_tz,
-            recurrence, series_id, link, latitude, longitude, location_label, locations, is_note, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [
-          crypto.randomUUID(),
-          task.folder_id,
-          task.title,
-          task.description,
-          task.priority,
-          next,
-          task.due_has_time ?? 0,
-          task.due_tz,
-          rec,
-          task.series_id ?? task.id,
-          task.link,
-          task.latitude,
-          task.longitude,
-          task.location_label,
-          task.locations,
-          task.is_note ?? 0,
-          ts,
-          ts,
-        ],
-      );
+    if (!task.recurrence) return;
+    const existing = await tx.getOptional<{ deleted_at: string | null }>(
+      `SELECT deleted_at FROM tsk_tasks WHERE id = ?`,
+      [nextId],
+    );
+    if (existing) {
+      // A próxima já existe; se estava na lixeira, volta.
+      if (existing.deleted_at)
+        await tx.execute(
+          `UPDATE tsk_tasks SET deleted_at = NULL, updated_at = ? WHERE id = ?`,
+          [ts, nextId],
+        );
+      return;
     }
+    const next = nextDue(task, ts);
+    await tx.execute(
+      `INSERT INTO tsk_tasks
+         (id, folder_id, title, description, priority, due_at, due_has_time, due_tz,
+          recurrence, series_id, recur_day, link, latitude, longitude, location_label, locations, is_note, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        nextId,
+        task.folder_id,
+        task.title,
+        task.description,
+        task.priority,
+        next,
+        task.due_has_time ?? 0,
+        task.due_tz,
+        task.recurrence,
+        task.series_id ?? id,
+        task.recur_day ?? dueParts(task.due_at ?? next, task.due_has_time).d,
+        task.link,
+        task.latitude,
+        task.longitude,
+        task.location_label,
+        task.locations,
+        task.is_note ?? 0,
+        ts,
+        ts,
+      ],
+    );
   });
 }
 
@@ -260,10 +352,20 @@ export interface TaskEdit {
 export async function updateTask(task: TskTask, e: TaskEdit) {
   // Ao tornar a tarefa recorrente, ela passa a ser a origem da própria série.
   const seriesId = e.recurrence ? (task.series_id ?? task.id) : task.series_id;
+  // O dia original só muda quando você muda a data (salvar em 28/02 não esquece o dia 31).
+  const sameDue =
+    sameInstant(task.due_at, e.dueAt) &&
+    !!task.due_has_time === (!!e.dueAt && e.dueHasTime);
+  const recurDay =
+    e.recurrence && e.dueAt
+      ? sameDue && task.recurrence && task.recur_day
+        ? task.recur_day
+        : dueParts(e.dueAt, e.dueHasTime ? 1 : 0).d
+      : null;
   await db.execute(
     `UPDATE tsk_tasks
         SET title = ?, description = ?, folder_id = ?, priority = ?, due_at = ?,
-            due_has_time = ?, due_tz = ?, recurrence = ?, series_id = ?, link = ?,
+            due_has_time = ?, due_tz = ?, recurrence = ?, series_id = ?, recur_day = ?, link = ?,
             latitude = ?, longitude = ?, location_label = ?, locations = ?, is_note = ?, is_event = ?, icon = ?, updated_at = ?
       WHERE id = ?`,
     [
@@ -276,6 +378,7 @@ export async function updateTask(task: TskTask, e: TaskEdit) {
       e.dueAt ? Intl.DateTimeFormat().resolvedOptions().timeZone : null,
       e.recurrence,
       seriesId,
+      recurDay,
       e.link.trim() || null,
       e.places[0]?.lat ?? null,
       e.places[0]?.lon ?? null,
@@ -327,7 +430,7 @@ export async function rollRecurringEvents() {
       // Recorrente: avança para a próxima ocorrência.
       let next = r.due_at!;
       for (let k = 1; k < 1200 && dayOf(next) < today; k++)
-        next = addMonths(r.due_at!, k * step, r.due_has_time);
+        next = addMonths(r.due_at!, k * step, r.due_has_time, r.recur_day);
       await db.execute(
         `UPDATE tsk_tasks SET due_at = ?, completed_at = NULL, updated_at = ? WHERE id = ?`,
         [next, nowIso(), r.id],
